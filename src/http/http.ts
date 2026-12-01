@@ -1,6 +1,7 @@
 import type { IDoubleTokenRes } from '@/api/types/login'
 import type { CustomRequestOptions, HttpError, IResponse } from '@/http/types'
 import { nextTick } from 'vue'
+import { prepareHttpRequest } from '@/http/interceptor'
 import { useTokenStore } from '@/store/token'
 import { isDoubleTokenMode } from '@/utils'
 import { toLoginPage } from '@/utils/toLoginPage'
@@ -13,12 +14,22 @@ let taskQueue: (() => void)[] = [] // 刷新 token 请求队列
 export function http<T>(options: CustomRequestOptions) {
   // 1. 返回 Promise 对象
   return new Promise<T>((resolve, reject) => {
-    uni.request({
+    const requestOptions: CustomRequestOptions = {
       ...options,
       dataType: 'json',
       // #ifndef MP-WEIXIN
       responseType: 'json',
       // #endif
+    }
+    // Native Vapor does not support the global request interceptor, so apply
+    // its token/base URL handling at the wrapped HTTP boundary instead.
+    let interceptedOptions = requestOptions
+    // #ifdef VUE3-VAPOR
+    interceptedOptions = prepareHttpRequest(requestOptions)
+    // #endif
+
+    uni.request({
+      ...interceptedOptions,
       // 响应成功
       success: async (res) => {
         const responseData = res.data as Partial<IResponse<T>>

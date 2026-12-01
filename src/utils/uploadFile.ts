@@ -14,6 +14,8 @@
  * )
  */
 
+import { prepareHttpRequest } from '@/http/interceptor'
+
 /**
  * 上传文件的URL配置
  */
@@ -268,7 +270,7 @@ function uploadFile<T>({
 }: UploadFileOptions<T>) {
   try {
     // 创建上传任务
-    const uploadTask = uni.uploadFile({
+    const uploadOptions = {
       url,
       filePath: tempFilePath,
       name: 'file', // 文件对应的 key
@@ -279,6 +281,15 @@ function uploadFile<T>({
         'Content-Type': 'multipart/form-data',
         // #endif
       },
+    }
+    // Vapor Android/iOS do not support request interceptors; apply the same
+    // URL and authorization handling at the upload boundary.
+    let interceptedUploadOptions = uploadOptions
+    // #ifdef VUE3-VAPOR
+    interceptedUploadOptions = prepareHttpRequest(uploadOptions)
+    // #endif
+    const uploadTask = uni.uploadFile({
+      ...interceptedUploadOptions,
       // 确保文件名称合法
       success: (uploadFileRes) => {
         console.log('上传文件成功:', uploadFileRes)

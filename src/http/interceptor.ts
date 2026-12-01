@@ -3,6 +3,21 @@ import { useTokenStore } from '@/store'
 import { getEnvBaseUrl } from '@/utils'
 import { stringifyQuery } from './tools/queryString'
 
+interface IRequestUrlProxy {
+  enabled: boolean
+  prefix: string
+}
+
+export function resolveRequestUrl(url: string, requestBaseUrl: string, proxy?: IRequestUrlProxy): string {
+  if (url.startsWith('http')) {
+    return url
+  }
+  if (proxy?.enabled) {
+    return proxy.prefix + url
+  }
+  return requestBaseUrl + url
+}
+
 // 请求基准地址
 const baseUrl = getEnvBaseUrl()
 
@@ -18,27 +33,25 @@ const httpInterceptor = {
     // 接口请求支持通过 query 参数配置 queryString
     if (options.query) {
       const queryStr = stringifyQuery(options.query)
-      if (options.url.includes('?')) {
-        options.url += `&${queryStr}`
-      }
-      else {
-        options.url += `?${queryStr}`
+      if (queryStr) {
+        if (options.url.includes('?')) {
+          options.url += `&${queryStr}`
+        }
+        else {
+          options.url += `?${queryStr}`
+        }
       }
     }
-    // 非 http 开头需拼接地址
+    // Non-absolute URLs use the platform-specific proxy/base URL.
     if (!options.url.startsWith('http')) {
       // #ifdef H5
-      if (JSON.parse(import.meta.env.VITE_APP_PROXY_ENABLE)) {
-        // 自动拼接代理前缀
-        options.url = import.meta.env.VITE_APP_PROXY_PREFIX + options.url
-      }
-      else {
-        options.url = baseUrl + options.url
-      }
+      options.url = resolveRequestUrl(options.url, baseUrl, {
+        enabled: JSON.parse(import.meta.env.VITE_APP_PROXY_ENABLE),
+        prefix: import.meta.env.VITE_APP_PROXY_PREFIX,
+      })
       // #endif
-      // 非H5正常拼接
       // #ifndef H5
-      options.url = baseUrl + options.url
+      options.url = resolveRequestUrl(options.url, baseUrl)
       // #endif
       // TIPS: 如果需要对接多个后端服务，也可以在这里处理，拼接成所需要的地址
     }
@@ -57,6 +70,10 @@ const httpInterceptor = {
     }
     return options
   },
+}
+
+export function prepareHttpRequest<T extends CustomRequestOptions>(options: T): T & CustomRequestOptions {
+  return httpInterceptor.invoke(options) as T & CustomRequestOptions
 }
 
 export const requestInterceptor = {

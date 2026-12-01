@@ -4,10 +4,15 @@ import { customTabbarEnable, needHideNativeTabbar, tabbarCacheEnable } from './c
 import { tabbarList, tabbarStore } from './store'
 import TabbarItem from './TabbarItem.vue'
 
-// #ifdef MP-WEIXIN
-// 将自定义节点设置成虚拟的（去掉自定义组件包裹层），更加接近Vue组件的表现，能更好的使用flex属性
+// #ifdef VUE3-VAPOR || MP-WEIXIN
 defineOptions({
+  // #ifdef VUE3-VAPOR
+  styleIsolation: 'app',
+  // #endif
+  // #ifdef MP-WEIXIN
+  // 将自定义节点设置成虚拟的（去掉自定义组件包裹层），更加接近Vue组件的表现，能更好的使用flex属性
   virtualHost: true,
+  // #endif
 })
 // #endif
 
@@ -98,7 +103,7 @@ function getColorByIndex(index: number) {
 <template>
   <view v-if="customTabbarEnable" class="h-50px pb-safe">
     <view class="border-and-fixed bg-white" @touchmove.stop.prevent>
-      <view class="h-50px flex items-center">
+      <view class="h-50px flex flex-row items-center">
         <view
           v-for="(item, index) in tabbarList" :key="index"
           class="flex flex-1 flex-col items-center justify-center"
@@ -111,7 +116,7 @@ function getColorByIndex(index: number) {
               <TabbarItem :item="item" :index="index" class="text-center" is-bulge />
             </view>
           </view>
-          <TabbarItem v-else :item="item" :index="index" class="relative px-3 text-center" />
+          <TabbarItem v-else :item="item" :index="index" :color="getColorByIndex(index)" class="relative px-3 text-center" />
         </view>
       </view>
 

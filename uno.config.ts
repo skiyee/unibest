@@ -1,4 +1,6 @@
 import type { Preset } from 'unocss'
+import { fileURLToPath } from 'node:url'
+import { icons as carbonIcons } from '@iconify-json/carbon'
 import { FileSystemIconLoader } from '@iconify/utils/lib/loader/node-loaders'
 
 // https://www.npmjs.com/package/@uni-helper/unocss-preset-uni
@@ -25,11 +27,13 @@ export default defineConfig({
         'vertical-align': 'middle',
       },
       collections: {
+        // HBuilderX may launch outside the project; resolve this collection here.
+        'carbon': () => carbonIcons,
         // 注册本地 SVG 图标集合, 从本地文件系统加载图标
         // 在 './src/static/my-icons' 目录下的所有 svg 文件将被注册为图标，
         // my-icons 是图标集合名称，使用 `i-my-icons-图标名` 调用
         'my-icons': FileSystemIconLoader(
-          './src/static/my-icons',
+          fileURLToPath(new URL('./src/static/my-icons', import.meta.url)),
           // 可选的，你可以提供一个 transform 回调来更改每个图标
           (svg) => {
             let svgStr = svg
@@ -95,6 +99,8 @@ export default defineConfig({
     colors: {
       /** 主题色，用法如: text-primary */
       primary: 'var(--wot-color-theme,#0957DE)',
+      brand: '#d14328',
+      badge: '#f56c6c',
     },
     fontSize: {
       /** 提供更小号的字体，用法如：text-2xs */

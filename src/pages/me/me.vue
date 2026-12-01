@@ -1,4 +1,10 @@
 <script lang="ts" setup>
+// #ifdef VUE3-VAPOR
+defineOptions({
+  styleIsolation: 'app',
+})
+// #endif
+
 definePage({
   style: {
     'mp-alipay': {
@@ -12,7 +18,18 @@ definePage({
 </script>
 
 <template>
-  <view class="mt-10 text-center text-green-500">
-    我的页面
+  <!-- #ifdef VUE3-VAPOR -->
+  <view class="mt-10 flex flex-row justify-center">
+    <text class="text-center text-green-500">
+      我的页面
+    </text>
   </view>
+  <!-- #endif -->
+  <!-- #ifndef VUE3-VAPOR -->
+  <view class="mt-10 text-center">
+    <text class="text-green-500">
+      我的页面
+    </text>
+  </view>
+  <!-- #endif -->
 </template>
