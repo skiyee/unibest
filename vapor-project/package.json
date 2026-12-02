@@ -1,6 +1,0 @@
-{
-  "name": "unibest-vapor-project",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Generated uni-app x Vapor Mode project. Run pnpm vapor:prepare after changing the source template."
-}

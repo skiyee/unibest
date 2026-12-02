@@ -1,203 +1,102 @@
-# AGENTS.md - unibest 开发指南
+# AGENTS.md - unibest 直接 Vapor 分支指南
 
 ## 项目概览
 
-unibest 是基于 uniapp + Vue3 + TypeScript + Vite5 + UnoCSS 的跨端开发模板，支持 H5、微信小程序、App（Android/iOS/HarmonyOS）等平台。
+当前 `feat/vapor-mode` 在原工程根目录直接适配 uni-app x Vapor。仓库根目录就是 HBuilderX 工程；不要生成、恢复或维护 `.vapor-project` 子工程，也不要把源码复制到另一个工程。
+
+- 实际编译链：HBuilderX **5.34** bundled `uniapp-cli-vite`
+- 依赖：未为 Vapor 适配新增依赖
+- 根入口：`App.uvue`、`main.ts`
+- 页面/组件维护源：根工程 `.uvue` 文件
+- 配置事实源：`pages.config.ts`、`manifest.config.ts`、UnoCSS 配置、页面 `definePage` 和显式 tabbar 配置
+- 生成物：根 `pages.json`、`manifest.json`、`.vapor`、`style/vapor-native.css`
+
+## 重要边界
+
+1. `scripts/prepare-vapor-project.mjs` 只生成根配置和原生 CSS，绝不复制源码或创建子工程。
+2. `@uni-ku/root` 自动布局包装、组件自动注册没有挂入当前 Vite 配置；组件、布局和 tabbar 必须显式导入/渲染。
+3. `manifest.config.ts` 的 Web 路由使用 `web.router`，不要将路由留在会被 `web` 对象覆盖的 legacy `h5.router`。
+4. Web/Android 编译成功不等于真机、视觉、认证、正式发布或打包成功。
+5. mini-program、iOS、HarmonyOS 尚未验收；原生 CSS 可能出现 `text-indent` 警告。
+6. 当前验证计数尚未完成时，文档只能写 Pending，不能套用旧 `.vapor-project` 方案的历史结果。
 
 ## 工程规范（Hermes）
 
-详细规范唯一事实源在 [hermes/](./hermes/README.md)，按场景取用：
+详细规范唯一事实源在 [hermes/](./hermes/README.md)：
 
 | 场景 | 文档 |
-|------|------|
-| 架构：事实源与生成物、平台接缝、校验边界、目录分层 | [hermes/architecture.md](./hermes/architecture.md) |
-| 代码：命名、SFC 结构、TS、状态、提交、合入门禁 | [hermes/conventions.md](./hermes/conventions.md) |
-| 平台：差异决策树、条件编译速查、本项目差异点表 | [hermes/platforms.md](./hermes/platforms.md) |
-| 请求：分层、错误四分类、401 双 token 策略 | [hermes/api.md](./hermes/api.md) |
-| SOP：新页面、全局组件、分包、tabbar、hooks | [hermes/sop-new-page.md](./hermes/sop-new-page.md) |
-| 性能：分包规则、包体积检查、编码侧规则 | [hermes/performance.md](./hermes/performance.md) |
-| 发布：`upload:mp`、changesets、uvm、环境切换 | [hermes/release.md](./hermes/release.md) |
+| --- | --- |
+| 架构、事实源、根生成物、平台接缝 | [hermes/architecture.md](./hermes/architecture.md) |
+| SFC、TypeScript、样式、测试和提交 | [hermes/conventions.md](./hermes/conventions.md) |
+| 平台差异和条件编译 | [hermes/platforms.md](./hermes/platforms.md) |
+| 请求层与错误分类 | [hermes/api.md](./hermes/api.md) |
+| 页面、tabbar、hooks SOP | [hermes/sop-new-page.md](./hermes/sop-new-page.md) |
 
-三条铁律（全文见 `hermes/README.md`）：
+三条铁律：
 
-1. **生成物不手改**：`src/pages.json`、`src/manifest.json`、`src/types/*.d.ts` 由 `*.config.ts` 生成，手改会被覆盖
-2. **平台差异只用条件编译**：编译期能确定的不留运行时
-3. **UI 优先原子类**：先 UnoCSS，再自定义 CSS
+1. 生成物不手改：根 `pages.json`、`manifest.json`、`style/vapor-native.css` 由配置/准备脚本生成。
+2. 平台差异优先使用条件编译；不要用运行时猜测替代编译期边界。
+3. UI 优先 UnoCSS 原子类；动态类名必须加入 safelist。
 
-## 分支模型
+## 分支与协作
 
-本仓库本地主要维护两个分支：`base` 和 `main`。
+这是直接 Vapor 适配分支。保留用户现有暂存、未暂存和未跟踪改动；除非用户明确要求，不执行 `git commit`、`git push`、`git merge`、`git rebase`、`git pull`、`git reset --hard`、`git checkout .` 或 `git restore .`。
 
-- `base`：用户项目模板分支。用户执行 `pnpm create unibest` 时，CLI 会从 `https://gitee.com/feige996/unibest.git` 的 `base` 分支克隆基础模板，然后按用户选择注入 feature。
-- `main`：完整开发与发布分支。包含模板源码、`packages/cli` 脚手架源码、feature 注入资源、文档和 npm 发布流程。
+所有本任务修改只在本地工作区进行，不自动提交、不推送、不发布、不执行正式打包。
 
-推荐工作流：
-
-- 影响用户新建项目的模板改动，先在 `base` 分支完成，再合并到 `main`。
-- CLI 参数、feature 注入逻辑、CLI 文档、npm 发布流程等改动，只在 `main` 分支完成。
-- 不建议把 `main` 反向合并到 `base`，避免把 `packages/cli` 等 CLI 开发文件带入用户模板。
-- 用户通过 CLI 创建出来的项目不包含 `packages/` 目录。
-
-常见操作：
-
-```bash
-# 模板改动
-git switch base
-# 修改 src、vite.config.ts、pages.config.ts 等模板文件
-git commit
-
-git switch main
-git merge base
-
-# CLI 改动
-git switch main
-# 修改 packages/cli
-git commit
-```
-
-## 架构
+## 事实源与根工程结构
 
 ```text
-unibest 仓库
-├── base                    # 用户项目模板来源
-└── main                    # 完整开发与发布分支
-    ├── packages/cli/       # CLI 脚手架工具
-    ├── packages/cli/features/
-    └── src/                # 与 base 同步的模板源码
+unibest/
+├── App.uvue                  # 根应用入口
+├── main.ts                   # 根启动入口
+├── *.uvue                    # 页面/组件维护源
+├── pages.config.ts           # 路由事实源
+├── manifest.config.ts        # 应用清单事实源
+├── pages.json                # prepare 生成，不手改
+├── manifest.json             # prepare 生成，不手改
+├── .vapor                    # Vapor 标记
+├── style/vapor-native.css    # prepare 生成，不手改
+├── scripts/prepare-vapor-project.mjs
+└── hermes/
 ```
-
-## AI 辅助 Skills
-
-项目自带 `.agents/skills/`（信任项目后自动加载），按场景选用：
-
-| Skill | 用途 |
-|-------|------|
-| uni-app | 框架文档参考：条件编译、生命周期、pages/manifest 配置；查官方文档优先用其推荐的 `search-docs-by-Uniapp-official` MCP 工具 |
-| uniapp-project | 官方组件/API 集成细节与跨端兼容性 |
-| uview-pro-vue3 | uView Pro 组件库参考（项目当前未安装该依赖，使用前先安装） |
-
-## 核心配置文件
-
-- [package.json](mdc:package.json) - 依赖和脚本
-- [vite.config.ts](mdc:vite.config.ts) - 构建配置
-- [pages.config.ts](mdc:pages.config.ts) - 路由配置（事实源）
-- [manifest.config.ts](mdc:manifest.config.ts) - 应用清单（事实源）
-- [uno.config.ts](mdc:uno.config.ts) - UnoCSS 配置
 
 ## 常用命令
 
 ```bash
-# 开发
-pnpm dev              # H5 开发服务
-pnpm dev:h5           # H5 热更新
-pnpm dev:mp           # 微信小程序
-pnpm dev:app          # App 开发
+# 生成根配置和原生 CSS，不生成子工程
+pnpm vapor:prepare
 
-# 构建
-pnpm build            # 构建当前平台
-pnpm build:h5         # H5 输出到 dist/build/h5
-pnpm build:mp         # 微信小程序输出到 dist/build/mp-weixin
-pnpm build:app        # App 输出到 dist/build/app
+# 打开根工程 / 开发
+pnpm vapor:open
+pnpm dev
+pnpm dev:h5
+pnpm dev:app
 
-# 代码检查
-pnpm lint             # ESLint
-pnpm lint:fix         # ESLint 自动修复
-pnpm type-check       # TypeScript 类型检查
+# 仅编译检查
+pnpm vapor:check:web
+pnpm vapor:check:android
 
-# 合入前门禁(三条全过)
-pnpm type-check && pnpm lint && pnpm test:run
+# 测试和检查
+pnpm test:run
+pnpm test:toolchain
+pnpm type-check
+pnpm lint
+pnpm exec eslint <changed-files>
+git diff --check
 ```
 
-## Code Style
+`pnpm build` / `pnpm build:h5` 是 Web 正式发布；`pnpm build:app` 是 Android 正式打包。验证和文档任务不要调用它们，除非用户明确授权并提供可用 AppID 权限。
 
-### TypeScript
-- Use explicit types for params and return values
-- Prefix interfaces with `I`: `IUserInfoRes`, `ILoginForm`
-- Use `import type` for types only
+## 代码约定
 
-### Vue SFC
-```vue
-<script lang="ts" setup>
-defineOptions({ name: 'PageName' })
-definePage({ style: { navigationBarTitleText: 'Title' } })
-</script>
+- `.uvue` 页面保持 `<script setup lang="ts">`、`<template>`、`<style>` 顺序，并保留页面 `definePage` 元数据。
+- TypeScript 禁止新增 `any`；类型导入使用 `import type`。
+- 请求统一走 `http` 封装；Vapor 不依赖不兼容的全局 request interceptor。
+- `UniPage.route/options` 是 Vapor 路由数据来源；URL、响应、storage 和 SDK 回调在真实边界处校验。
+- UnoCSS 优先；动态 icon/class 必须加入 safelist；原生 CSS 变化从源样式和配置产生。
+- 组件、布局和 tabbar 显式导入，不假设自动注册。
 
-<template>
-  <!-- content -->
-</template>
+## 交付前报告
 
-<style lang="scss" scoped>
-/* styles */
-</style>
-```
-- Order: template → script → style
-
-### Imports
-- Use `@/` alias for src imports: `import { http } from '@/http/http'`
-- Group: external libs → Vue/UniApp → @/ → ../
-
-### Naming
-| Type | Convention | Example |
-|------|------------|---------|
-| Components | PascalCase | `TabbarItem.vue` |
-| Pages | kebab-case | `login/index.vue` |
-| Stores | useXxxStore | `useUserStore` |
-| API functions | camelCase | `getUserInfo` |
-| Constants | UPPER_SNAKE_CASE | `VITE_SERVER_BASEURL` |
-
-### Error Handling
-```typescript
-try {
-  const res = await http.post('/auth/login', data)
-  return res
-}
-catch (error) {
-  uni.showToast({ title: 'Failed', icon: 'error' })
-  throw error
-}
-```
-
-### UnoCSS
-- Use utility classes: `flex justify-center items-center px-4 pt-safe`
-- Theme colors: `text-primary`, `bg-primary`
-- Safe areas: `pt-safe`, `pb-safe`, `p-safe`
-
-### API Design
-```typescript
-// Always specify response type
-return http.get<IUserInfoRes>('/user/info')
-return http.post<IAuthLoginRes>('/auth/login', data)
-```
-
-### Pinia Stores
-```typescript
-export const useUserStore = defineStore('user', () => {
-  const userInfo = ref<IUserInfoRes>(initialState)
-  const setUserInfo = (val: IUserInfoRes) => { ... }
-  return { userInfo, setUserInfo }
-}, { persist: true })
-```
-
-## File Structure
-```text
-src/
-├── api/           # API definitions
-├── components/    # Vue components
-├── hooks/         # Composable hooks
-├── http/          # alova HTTP config
-├── pages/         # Page components
-├── store/         # Pinia stores
-├── types/         # TypeScript types
-└── utils/         # Utility functions
-```
-
-## ESLint
-- Uses `@uni-helper/eslint-config`
-- `console.log` allowed
-- Run `pnpm lint:fix` before committing
-
-## Important Notes
-- Auto-imports enabled for Vue APIs and uni-app APIs
-- Generated files: `src/service/`, `auto-import.d.ts`, `uni-pages.d.ts`
-- Pages auto-generated from `src/pages/`
-- App config in `manifest.config.ts`
+报告必须区分：根工程直接迁移的当前结果、未运行的正式发布/打包、未验证的平台和真机范围，以及 legacy 历史结果。全量 lint 若被第三方示例阻塞，需给出具体范围，不得写成全绿。

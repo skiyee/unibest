@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url'
 import { classifyVaporCliResult, createVaporOutputCapture, resolveVaporToolchain } from './vapor-toolchain.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const project = path.join(repoRoot, '.vapor-project')
+const project = repoRoot
 const commands = {
   'open': ['project', 'open', '--path', project],
+  'dev:web': ['launch', 'web', '--project', project],
+  'build:android': ['pack', '--project', project, '--platform', 'android'],
   'build:web': ['publish', 'web', '--project', project],
   'check:web': ['launch', 'web', '--compile', 'true', '--project', project],
   'check:android': ['launch', 'app-android', '--compile', 'true', '--project', project],
@@ -22,7 +24,7 @@ if (!Object.hasOwn(commands, action)) {
 const toolchain = resolveVaporToolchain()
 await access(toolchain.cli)
 await access(toolchain.cliPackage)
-const env = { ...process.env, HBUILDERX_PLUGIN_PACKAGE: toolchain.cliPackage }
+const env = { ...process.env, NODE_ENV: action.startsWith('build:') ? 'production' : process.env.NODE_ENV || 'development', HBUILDERX_PLUGIN_PACKAGE: toolchain.cliPackage }
 const prepared = await run(process.execPath, [path.join(repoRoot, 'scripts/prepare-vapor-project.mjs')])
 process.exitCode = prepared === 0 ? await run(toolchain.cli, commands[action], action) : prepared
 

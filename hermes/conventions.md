@@ -1,47 +1,55 @@
 # 代码规范
 
-## 1. Vue SFC
+## 1. 根工程 Vapor SFC
 
-- `<script setup lang="ts">` 必须第一个,`<template>` 第二,`<style scoped>` 最后(eslint `vue/block-order` error 强制)
-- 页面配置用 `definePage` 宏,且放在最上面
-- 组件文件 PascalCase 命名;全局组件放 `src/components/`(fg- 前缀,easycom 自动注册),局部组件放页面的 `components/` 子目录
-- 列表页用 z-paging(已配置 easycom:`<z-paging>` 直接用)
-- 组合式 API + auto-import:vue/uni-app 的 API 和 `src/hooks/**` 不需要手写 import
+- 页面和组件维护源使用 `.uvue`；`App.uvue` 是根应用入口，`main.ts` 是根启动入口。
+- `<script setup lang="ts">` 放在前面，随后是 `<template>` 和 `<style>`；页面 `definePage(...)` 元数据保留在页面源文件中。
+- Vapor 编译直接处理根工程，不生成或手改 `.vapor-project`。
+- 组件、布局和 tabbar 显式导入/渲染；当前 Vite 未启用 `@uni-ku/root` 自动布局包装或组件自动注册。
 
 ## 2. TypeScript
 
-- 禁止新增 `any`(团队约定;eslint 未单独强制)
-- 对象类型用 `interface`,联合类型用 `type`;导入类型用 `import type`
-- 不自动排序 import:条件编译注释可能包裹 import(eslint 已关 `perfectionist/sort-imports`,勿重新打开)
-- API 响应必须在 `src/api/` 定义接口类型,响应数据过边界校验后才使用
+- 禁止新增 `any`；对象使用 `interface`，联合类型使用 `type`，类型导入使用 `import type`。
+- API 响应类型定义在 API 边界，响应和外部回调校验后才能进入业务层。
+- 保留条件编译注释包裹的 import 顺序，不要为格式化强行移动平台分支。
+- 根 `pages.json`、`manifest.json`、`.vapor` 和 `style/vapor-native.css` 是生成物，不能手改。
 
-## 3. 样式(UnoCSS)
+## 3. 路由与请求
 
-- 优先原子类,减少自定义 CSS;常用快捷方式:`center`(flex 居中)
-- 主题色用 `text-primary` / `bg-primary`(uno.config.ts theme 定义,含 wot-ui 联动变量)
-- 安全区用自定义规则:`p-safe` / `pt-safe` / `pb-safe`(刘海屏/底部横条)
-- 小字号:`text-2xs`(20rpx)/ `text-3xs`(18rpx)
-- **动态拼接的图标类名必须加入 uno.config.ts 的 safelist**,否则不生成样式
-- 本地 SVG 放 `src/static/my-icons/`,用 `i-my-icons-图标名` 调用
+- 页面元数据来自 `definePage`、`pages.config.ts` 和显式 tabbar 配置。
+- 使用 `UniPage.route/options` 读取 Vapor 路由，不使用 legacy `$page.fullPath` 假设。
+- 业务请求统一走 `http` 封装；Vapor wrapper 必须显式准备 URL、query、timeout 和 Authorization。
+- 不依赖全局 `uni.addInterceptor('request')` 覆盖原生 Vapor；直接 `uni.uploadFile` 的 hook 需要独立适配。
+- URL options、storage、响应、postMessage/SDK 回调等真边界必须校验。
 
-## 4. 状态管理
+## 4. 样式
 
-- store 放 `src/store/`,`defineStore` 定义
-- 需要持久化的状态配置 `pinia-plugin-persistedstate`,不手写 uni.setStorage 同步业务状态
-- uni.getStorageSync 读出的数据是真边界数据,使用前校验(见 architecture.md 第 3 节)
+- 优先 UnoCSS 原子类，主题色使用项目已有快捷方式；动态 class/icon 必须加入 `uno.config.ts` safelist。
+- 根源样式和 UnoCSS 是事实源；`style/vapor-native.css` 由 `pnpm vapor:prepare` 生成，禁止手改。
+- 原生 CSS 会清理浏览器 `:root`、转换 `rem` 并提取静态/字面动态类；计算式类名和任意浏览器 CSS 需要独立检查。
+- 原生 `text-indent` 可能有 HBuilderX 警告，不能把警告隐瞒成全绿。
 
-## 5. Git 提交
+## 5. 状态管理
 
-- commitlint 强制 conventional commits:`feat: / fix: / docs: / style: / refactor: / perf: / test: / chore:`
-- 版本发布走 changesets:`pnpm upload:changeset`
-- husky 钩子已启用,lint-staged 会拦截不合规提交
+- store 放在 `store/`，持久化使用已配置的 Pinia 插件；不手写分散的同步 storage 业务状态。
+- 读取 `uni.getStorageSync` 的结果先校验类型和结构。
 
-## 6. 合入前验证(三条命令)
+## 6. 验证命令
 
 ```bash
-pnpm type-check   # vue-tsc --noEmit,类型零错误
-pnpm lint         # eslint 零 error
-pnpm test:run     # vitest 全绿
+pnpm vapor:prepare
+pnpm vapor:check:web
+pnpm vapor:check:android
+pnpm test:run
+pnpm test:toolchain
+pnpm type-check
+pnpm exec eslint <changed-files>
+git diff --check
 ```
 
-微信小程序上传:`pnpm upload:mp`(需 miniprogram-ci 配置)。
+`pnpm build` / `pnpm build:h5` 是正式 Web 发布，`pnpm build:app` 是 Android 正式打包；验证或文档任务不要执行。全量 lint 若被第三方示例阻塞，报告具体路径和错误，不得声称仓库全绿。当前测试计数必须填写根工程直接迁移后的实际结果，不能复用旧独立子工程记录。
+
+## 7. Git 与交付
+
+- 只在本地修改；未经用户明确要求，不执行 commit、push、merge、rebase、pull、reset --hard、checkout . 或 restore .。
+- 交付说明必须区分：直接根工程 Vapor 结果、未执行的正式发布/打包、未验平台/真机和 legacy 历史结论。

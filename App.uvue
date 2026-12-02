@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { onHide, onLaunch, onShow } from '@dcloudio/uni-app'
+import { onMounted, onUnmounted } from 'vue'
+// #ifdef H5
+import { useRouter } from 'vue-router'
+import { permission } from '@/router/permission'
+// #endif
+import { navigateToInterceptor } from '@/router/interceptor'
+import { tabbarStore } from '@/tabbar/store'
+
+// #ifdef H5
+const router = useRouter()
+permission.install(router)
+// #endif
+onLaunch((options) => {
+  console.log('App.uvue onLaunch', options)
+})
+
+onShow((options) => {
+  console.log('App.uvue onShow', options)
+  // 处理直接进入页面路由的情况：如 H5 直接输入路由、微信小程序分享后进入等。
+  // 路由拦截器同时负责角色守卫和 tabbar 当前项同步；不依赖旧 VueRouter 实例。
+  if (options?.path) {
+    navigateToInterceptor.invoke({
+      url: `/${options.path}`,
+      query: options.query,
+    })
+  }
+  else {
+    navigateToInterceptor.invoke({ url: '/' })
+  }
+})
+
+onHide(() => {
+  console.log('App.uvue onHide')
+})
+
+// #ifdef H5
+function syncTabbarWhenPageVisible() {
+  if (document.visibilityState === 'visible') {
+    tabbarStore.syncCurIdxByCurrentPageAsync()
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', syncTabbarWhenPageVisible)
+  window.addEventListener('pageshow', syncTabbarWhenPageVisible)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', syncTabbarWhenPageVisible)
+  window.removeEventListener('pageshow', syncTabbarWhenPageVisible)
+})
+// #endif
+</script>
+
+<template>
+  <slot />
+</template>
+
+<style lang="scss">
+/* #ifndef APP */
+@import './style/index.scss';
+/* #endif */
+/* #ifdef APP */
+@import './style/vapor-native.css';
+/* #endif */
+</style>

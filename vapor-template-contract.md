@@ -1,26 +1,34 @@
-# Source code conversion contract
+# Direct Vapor source contract
 
-This document records the intentionally narrow projection from tracked unibest sources into `.vapor-project/`. Run `pnpm vapor:prepare` after source changes, or use a `vapor:open`/check/build/precheck command, which prepares the project first. Never edit generated output directly.
+This branch adapts the existing repository to uni-app x Vapor in place. The repository root is the HBuilderX project. There is no generated `.vapor-project` application and no copied sibling source tree.
 
-## Sources and generated configuration
+## Sources and generated root files
 
-- `.vue` pages/components become `.uvue`; TypeScript utilities/stores remain `.ts` for the checked HBuilderX 5.34 toolchain. Business API modules, hooks, stores, utilities and static assets are copied from source.
-- `pages.config.ts`, `src/tabbar/config.ts` and page-local `definePage(...)` are the metadata sources. The generator reads static `definePage` metadata through the SFC/TypeScript AST, projects it into root `pages.json`, then removes the macro from generated page scripts. Unsupported dynamic metadata fails preparation instead of being silently dropped.
-- The current scope is the three pages under `src/pages/`. The generated `subPackages` is `[]`; legacy subpackages are not copied/migrated. Tabbar routes and local icon paths are validated against projected pages/assets.
-- `manifest.config.ts` supplies the source manifest and its environment-derived AppID; `VAPOR_UNI_APPID` overrides the generated AppID. The generator enables `uni-app-x.vapor`, bytecode rendering, TypeScript scripts and style isolation v2.
-- Manifest conversion is a limited experimental projection, not full release parity: selected legacy `app-plus` fields are mapped explicitly (including selected Android settings/permissions and icon entries); unsupported fields produce warnings. Android SDK, ABI and permission fields are placed in `app-android.distribute`; existing explicit uni-app x Android settings take precedence over legacy fields. Existing platform publication settings, permissions and icons do not automatically migrate completely. Verify the generated configuration against each platform's release requirements; native publication/packaging has not passed validation.
-- `.unibest-vapor-generated` marks the disposable output that preparation may recreate. Preparation can leave an incomplete directory on failure; correct the source/toolchain and regenerate rather than repairing output by hand.
+- The maintained application tree is the root source tree after migration: pages/components are `.uvue`, while TypeScript utilities, stores, tests and configuration remain alongside them. `App.uvue` and `main.ts` are root entry points.
+- `pages.config.ts`, page-local `definePage(...)` metadata and the explicit tabbar configuration are the routing sources. `pnpm vapor:prepare` writes root `pages.json`; do not hand-edit that generated file.
+- `manifest.config.ts` is the manifest source. Preparation writes root `manifest.json` and the `.vapor` marker. It also writes `style/vapor-native.css` from the root styles and UnoCSS tokens.
+- `scripts/prepare-vapor-project.mjs` only generates those root configuration/style artifacts. It must never copy application sources, create `.vapor-project`, or be described as a subproject generator.
+- `web.router` is the Web router configuration. Do not reintroduce a separate legacy `h5.router` block: an existing `web` object takes precedence over `h5`.
+- Environment paths are resolved from the repository root. They must not depend on the current HBuilderX working directory.
+
+## Vite and component boundaries
+
+- Vite resolves the Vapor uni-app compiler from the selected HBuilderX 5.34 installation. No new dependency was added for this migration.
+- Auto-import covers Vue/uni-app APIs and configured hooks. `@uni-ku/root`, automatic layout wrapping and component auto-registration are not enabled by this Vite configuration. Components, layouts and the explicit tabbar must be imported/rendered directly.
+- Existing tests and `definePage` metadata remain with the source tree; they are not copied into a disposable project.
 
 ## Runtime and style boundaries
 
-- Wrapped HTTP calls explicitly use the request-options helper on Vapor; the utility uploader does likewise. Do not assume a global `uni.addInterceptor('request')` covers native Vapor Android/iOS.
-- `src/hooks/useUpload.ts` is a separate hook that still calls `uni.uploadFile` directly without the Vapor request helper. The current three pages do not use it. Callers that bypass the wrappers require their own verified adapter.
-- Existing Alova token-example and HTTP 401/double-token issues are outside this conversion's scope; copying those modules does not certify their authentication flows.
-- Route data uses uni-app x `UniPage.route/options` instead of legacy `$page.fullPath`. Native text is wrapped in `<text>` and page layouts use explicit flex layout.
-- The generated project reuses source `uno.config.ts`; icon collections are explicitly resolved. Native CSS extracts static classes and literal class names/object keys from dynamic bindings, applies the source safelist, removes browser `:root` selectors and converts `rem` to `px`. Computed class construction and arbitrary browser CSS still need independent review. Native `text-indent` may warn, and a successful compile does not prove visual parity.
+- HTTP wrappers and the utility uploader explicitly prepare request options for Vapor. `hooks/useUpload.ts` now prepares URL/header/timeout independently of the upload callbacks; other direct callers must do the same.
+- Route data uses uni-app x `UniPage.route/options`, not legacy `$page.fullPath`. Native text must use supported text elements and layouts must use explicit flex behavior.
+- Native CSS generation applies static/literal dynamic classes and the source safelist, removes browser `:root` selectors, and converts `rem` to `px`. Computed class construction and arbitrary browser CSS require independent review. Native `text-indent` may warn.
+- The root `uno.config.ts` is the style source. Do not hand-edit `style/vapor-native.css` as a lasting fix; change the source style/configuration and rerun `pnpm vapor:prepare`.
+- The absence of `@uni-ku/root` and automatic component/layout plugins means legacy components such as `z-paging` require explicit, independently verified Vapor compatibility.
 
 ## Verification boundary
 
-On **2026-12-01**, HBuilderX 5.34 `pnpm vapor:check:web` and `pnpm vapor:check:android` reported Vapor mode and successful compilation; Android reported bytecode rendering with three pages. Formal Web publication and Android packaging precheck were blocked by template AppID membership permissions. The wrapper treats structured JSON/text failures as errors even when the underlying CLI exits 0, incrementally decodes each output stream to preserve UTF-8 status messages across chunk boundaries, and requires a compile-success message for checks.
+On 2026-12-01 the current root project passed Web and Android Vapor compilation, 62 application tests, 20 toolchain tests, type-check, targeted application/configuration ESLint and the whitespace check. Whole-repository lint still reports existing CLI/chart feature and release-script issues. Android compilation reports a native `text-indent` warning. See the current validation table in [VAPOR-MODE.md](./VAPOR-MODE.md); historical subproject checks are not used as root-project evidence.
 
-Android precheck contacts the packaging service; it is not purely offline. The recorded run submitted no actual packaging job/application upload. No real-device, iOS, HarmonyOS or mini-program runtime success is claimed. See [Vapor Mode validation record](./VAPOR-MODE.md#validation-record--2026-12-01) for the final test counts and passing type-check/legacy H5 results.
+`pnpm vapor:check:web` and `pnpm vapor:check:android` are compile checks only. They do not prove Web publication, Android packaging, authentication, visual parity or real-device behavior. iOS, HarmonyOS and mini-program support remain unverified until independently built and tested. Native CSS warnings, including `text-indent`, must be recorded without treating them as silent success.
+
+Formal Web publication and Android packaging are separate operations requiring an AppID owned by or shared with the signed-in HBuilderX account. Do not run them while merely verifying the migration.

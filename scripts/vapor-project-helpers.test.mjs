@@ -103,7 +103,7 @@ definePage({ style: { navigationBarTitleText: title } })
         tabBar: { list: [{ pagePath: 'pages/index/index', iconPath: 'static/tabbar/missing.png' }] },
         staticRoot,
       }),
-      /does not exist in src\/static: static\/tabbar\/missing\.png/u,
+      /does not exist in static: static\/tabbar\/missing\.png/u,
     )
   })
 
@@ -191,6 +191,19 @@ definePage({ style: { navigationBarTitleText: title } })
     assert.deepEqual(sourceManifest['app-android'].distribute, { minSdkVersion: 26, syncDebug: true })
   })
 
+  it('keeps Web router settings when the manifest has a Web title override', () => {
+    const projected = projectManifest({ h5: { router: { mode: 'history', base: '/demo/' } }, web: { title: 'Vapor' } })
+    assert.deepEqual(projected.web, { title: 'Vapor', router: { mode: 'history', base: '/demo/' } })
+    const explicit = projectManifest({ h5: { router: { mode: 'hash' } }, web: { router: { mode: 'history' } } })
+    assert.equal(explicit.web.router.mode, 'history')
+  })
+
+  it('preserves configured subpackages during root configuration preparation', async () => {
+    const subPackages = [{ root: 'pages-extra', pages: [{ path: 'detail/index' }] }]
+    const projected = await projectPagesJson({ sourceConfig: { subPackages }, pages: [], staticRoot: await createStaticTree() })
+    assert.deepEqual(projected.subPackages, subPackages)
+  })
+
   it('extracts dynamic literal class names and generates their UnoCSS rules', async () => {
     const source = `<script setup lang="ts">const active = true</script>
 <template>
@@ -199,7 +212,7 @@ definePage({ style: { navigationBarTitleText: title } })
   <view :class="['flex', active ? 'items-center' : 'justify-center']" />
 </template>`
     const classes = extractVueClasses(source, 'TabbarItem.uvue')
-    const realTabbarItem = await fs.readFile(path.join(repoRoot, 'src/tabbar/TabbarItem.vue'), 'utf8')
+    const realTabbarItem = await fs.readFile(path.join(repoRoot, 'tabbar/TabbarItem.uvue'), 'utf8')
     const realTabbarClasses = extractVueClasses(realTabbarItem, 'TabbarItem.vue')
 
     assert.deepEqual(classes.staticClasses, ['block'])

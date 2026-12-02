@@ -30,10 +30,10 @@ export default defineConfig({
         // HBuilderX may launch outside the project; resolve this collection here.
         'carbon': () => carbonIcons,
         // 注册本地 SVG 图标集合, 从本地文件系统加载图标
-        // 在 './src/static/my-icons' 目录下的所有 svg 文件将被注册为图标，
+        // 在 './static/my-icons' 目录下的所有 svg 文件将被注册为图标，
         // my-icons 是图标集合名称，使用 `i-my-icons-图标名` 调用
         'my-icons': FileSystemIconLoader(
-          fileURLToPath(new URL('./src/static/my-icons', import.meta.url)),
+          fileURLToPath(new URL('./static/my-icons', import.meta.url)),
           // 可选的，你可以提供一个 transform 回调来更改每个图标
           (svg) => {
             let svgStr = svg

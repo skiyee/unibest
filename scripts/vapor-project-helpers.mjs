@@ -44,7 +44,7 @@ export function projectPageComponent(source, filePath) {
     pageMeta = evaluateStatic(node.arguments[0], constants, new Set())
   }
   catch (error) {
-    throw new Error(`Cannot project definePage() metadata in ${filePath}: ${error.message}`)
+    throw new Error(`Cannot project definePage() metadata in ${filePath}: ${error.message}`, { cause: error })
   }
   if (!pageMeta || Array.isArray(pageMeta) || typeof pageMeta !== 'object') {
     throw new Error(`Cannot project definePage() metadata in ${filePath}: expected a static object literal`)
@@ -209,10 +209,9 @@ export function projectManifest(sourceManifest, options = {}) {
       warn(`manifest.versionCode must be an integer; preserving ${JSON.stringify(manifest.versionCode)}`)
   }
 
-  if (!manifest.web)
-    manifest.web = { title: manifest.name }
-  else if (manifest.web.title == null)
-    manifest.web = { ...manifest.web, title: manifest.name }
+  // uni-app x selects web before h5 as a whole object, so keep router settings.
+  const web = manifest.web || {}
+  manifest.web = { ...manifest.h5, ...web, title: web.title ?? manifest.name }
 
   return manifest
 }
@@ -255,9 +254,7 @@ export async function projectPagesJson({ sourceConfig, pages, tabBar = sourceCon
     ...sourceConfig,
     tabBar,
     pages,
-    // Vapor preparation intentionally covers the root pages only; subpackages
-    // are not copied or migrated by this generator.
-    subPackages: [],
+    subPackages: sourceConfig.subPackages || [],
   }
 }
 
@@ -308,11 +305,11 @@ async function validateIcon(iconPath, staticRoot, source) {
     throw new Error(`${source} must be a local static icon path`)
   const withoutLeadingSlash = iconPath.replace(/^\/+/, '')
   if (pathIsAbsoluteUrl(withoutLeadingSlash))
-    throw new Error(`${source} must resolve to a local file under src/static: ${iconPath}`)
+    throw new Error(`${source} must resolve to a local file under static: ${iconPath}`)
   const normalized = withoutLeadingSlash.replace(/^static[\\/]/u, '')
   const segments = normalized.split(/[\\/]+/u)
   if (!normalized || segments.includes('..'))
-    throw new Error(`${source} must resolve to a local file under src/static: ${iconPath}`)
+    throw new Error(`${source} must resolve to a local file under static: ${iconPath}`)
   if (!staticRoot)
     throw new Error(`Cannot validate ${source} without the source static directory`)
 
@@ -321,7 +318,7 @@ async function validateIcon(iconPath, staticRoot, source) {
   if (filePath !== resolvedStaticRoot && !filePath.startsWith(`${resolvedStaticRoot}${path.sep}`))
     throw new Error(`${source} escapes the source static directory: ${iconPath}`)
   return fs.access(filePath).catch(() => {
-    throw new Error(`${source} does not exist in src/static: ${iconPath}`)
+    throw new Error(`${source} does not exist in static: ${iconPath}`)
   })
 }
 

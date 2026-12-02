@@ -1,182 +1,101 @@
 <p align="center">
   <a href="https://github.com/feige996/unibest">
-    <img width="160" src="./src/static/logo.svg">
+    <img width="160" src="./static/logo.svg">
   </a>
 </p>
 
 <h1 align="center">
-  <a href="https://github.com/feige996/unibest" target="_blank">unibest - 最好的 uniapp 开发框架</a>
+  <a href="https://github.com/feige996/unibest" target="_blank">unibest — uni-app x Vapor 直接适配分支</a>
 </h1>
 
-<div align="center">
-旧仓库 codercup 进不去了，star 也拿不回来，这里也展示一下那个地址的 star.
+> **当前分支说明**：`feat/vapor-mode` 在原工程根目录直接适配 uni-app x Vapor。请将仓库根目录作为 HBuilderX 工程打开；不存在、也不再生成独立的 `.vapor-project` 子工程。根目录的 `.uvue` 页面、`App.uvue`、`main.ts`、配置和测试是唯一维护源。
+>
+> 本页仍保留部分 unibest legacy 文档。凡标记为 legacy 的命令或平台结论，不能当作本分支 Vapor 适配或当前验证结果。
 
-[![GitHub Repo stars](https://img.shields.io/github/stars/codercup/unibest?style=flat&logo=github)](https://github.com/codercup/unibest)
-[![GitHub forks](https://img.shields.io/github/forks/codercup/unibest?style=flat&logo=github)](https://github.com/codercup/unibest)
+`unibest` 是基于 Vue 3、TypeScript、Vite 和 UnoCSS 的 uni-app 模板。这个分支的首要运行链是 HBuilderX 5.34 自带的 uni-app x Vapor 编译器；没有新增依赖。Web/Android 编译通过也不等于真机、视觉、认证或正式发行验收通过。
 
-</div>
+## 当前分支的环境
 
-<div align="center">
+- HBuilderX **5.34**，使用其 bundled `uniapp-cli-vite` 编译器
+- Node.js 20+
+- pnpm 9+（package manager 声明为 `pnpm@10.10.0`）
+- 非默认 HBuilderX 安装可设置 `HBUILDERX_PLUGIN_PACKAGE` 和/或 `HBUILDERX_CLI`；两者必须来自同一安装
+- Vite 配置直接从 HBuilderX 解析 uni-app 编译器；没有启用 `@uni-ku/root` 自动布局包装，也没有组件自动注册，组件和 tabbar 应显式导入/渲染
 
-[![GitHub Repo stars](https://img.shields.io/github/stars/feige996/unibest?style=flat&logo=github)](https://github.com/feige996/unibest)
-[![GitHub forks](https://img.shields.io/github/forks/feige996/unibest?style=flat&logo=github)](https://github.com/feige996/unibest)
-[![star](https://gitee.com/feige996/unibest/badge/star.svg?theme=dark)](https://gitee.com/feige996/unibest/stargazers)
-[![fork](https://gitee.com/feige996/unibest/badge/fork.svg?theme=dark)](https://gitee.com/feige996/unibest/members)
-![node version](https://img.shields.io/badge/node-%3E%3D18-green)
-![pnpm version](https://img.shields.io/badge/pnpm-%3E%3D7.30-green)
-![GitHub package.json version (subfolder of monorepo)](https://img.shields.io/github/package-json/v/feige996/unibest)
-![GitHub License](https://img.shields.io/github/license/feige996/unibest)
+## 目录与事实源
 
-</div>
-
-`unibest` —— 最好的 `uniapp` 开发模板，由 `uniapp` + `Vue3` + `Ts` + `Vite5` + `UnoCss` + `wot-ui` + `z-paging` 构成，使用了最新的前端技术栈，无需依靠 `HBuilderX`，通过命令行方式运行 `web`、`小程序` 和 `App`（编辑器推荐 `VSCode`，可选 `webstorm`）。
-
-`unibest` 内置了 `约定式路由`、`layout布局`、`请求封装`、`请求拦截`、`登录拦截`、`UnoCSS`、`i18n多语言` 等基础功能，提供了 `代码提示`、`自动格式化`、`统一配置`、`代码片段` 等辅助功能，让你编写 `uniapp` 拥有 `best` 体验 （ `unibest 的由来`）。
-
-![](https://raw.githubusercontent.com/andreasbm/readme/master/screenshots/lines/rainbow.png)
-
-<p align="center">
-  <a href="https://unibest.tech/" target="_blank">📖 文档地址(new)</a>
-  <span style="margin:0 10px;">|</span>
-  <a href="https://unibest-tech.github.io/hello-unibest" target="_blank">📱 DEMO 地址</a>
-</p>
-
----
-
-注意旧的地址 [codercup](https://github.com/codercup/unibest) 我进不去了，使用新的 [feige996](https://github.com/feige996/unibest)。PR和 issue 也请使用新地址，否则无法合并。
-
-## 平台兼容性
-
-| H5  | IOS | 安卓 | 微信小程序 | 字节小程序 | 快手小程序 | 支付宝小程序 | 钉钉小程序 | 百度小程序 |
-| --- | --- | ---- | ---------- | ---------- | ---------- | ------------ | ---------- | ---------- |
-| √   | √   | √    | √          | √          | √          | √            | √          | √          |
-
-注意每种 `UI框架` 支持的平台有所不同，详情请看各 `UI框架` 的官网，也可以看 `unibest` 文档。
-
-## ⚙️ 环境
-
-- node>=18
-- pnpm>=9
-- Vue Official>=3.4
-- TypeScript>=5.0
-
-## 🏗️ 项目结构
-
-### 本仓库结构（CLI 开发者）
-
-```
-unibest/                    # 主仓库（main 分支）
-├── packages/
-│   └── cli/                # CLI 脚手架工具（发布到 npm）
-├── src/                    # 模板源码（同base分支）
-└── 其他配置文件
+```text
+unibest/
+├── *.config.ts       # pages / manifest / UnoCSS 等事实源
+├── *.uvue            # 根工程页面和组件（迁移后的维护源）
+├── App.uvue          # 根应用入口
+├── main.ts           # 根启动入口
+├── pages.json        # vapor:prepare 生成，不手改
+├── manifest.json     # vapor:prepare 生成，不手改
+├── .vapor            # Vapor 工程标记
+├── style/
+│   └── vapor-native.css # vapor:prepare 生成，不手改
+├── scripts/
+│   └── prepare-vapor-project.mjs # 只生成根配置和原生 CSS，不复制源码
+└── hermes/           # 工程规范
 ```
 
-> cli 会从 base 分支拉取基础代码。
+不要手改生成的 `pages.json`、`manifest.json` 或 `style/vapor-native.css`；修改 `pages.config.ts`、`manifest.config.ts`、页面 `definePage`、UnoCSS 或源样式后重新准备。
 
-### 用户项目结构（创建项目后）
+## 使用 Vapor 工程
 
-```
-my-project/                 # 用户项目
-├── src/                    # 源码
-├── pages.json              # 页面配置
-├── manifest.json           # 应用配置
-├── App.vue                 # 应用入口
-├── main.ts                 # 入口文件
-└── 其他配置文件
-```
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm vapor:prepare
+pnpm vapor:open
 
-**注意：** 用户项目不包含 `packages/` 目录。
-
-### 双重用途
-
-本仓库既是**基础模板**，也是 **CLI 脚手架**的源码仓库：
-
-- **作为模板**：直接克隆 `git clone` 后即可开发
-- **作为 CLI**：通过 `pnpm create unibest` 创建新项目
-
-### CLI 发布
-
-`packages/cli/` 目录会发布到 npm 包 `create-unibest`，用户安装后从 Git `base` 分支克隆模板。
-
-分支职责：`main` 是完整开发与发布分支，包含 CLI 源码和文档；`base` 是用户项目模板分支，也是 CLI 创建项目时的模板来源。
-
-## 📦 使用方式
-
-### 方式一：通过 CLI 创建新项目（推荐）
-
-```bash
-# 全局安装 CLI
-pnpm add -g create-unibest
-
-# 创建项目（从 base 分支克隆模板）
-pnpm create unibest my-project
-cd my-project
-
-pnpm install
-pnpm dev
+# 仅编译检查，不发布、不打包
+pnpm vapor:check:web
+pnpm vapor:check:android
 ```
 
-### 方式二：创建时选择 Feature
+脚本行为：
 
-```bash
-# 创建项目并选择功能
-pnpm create unibest my-project
+| 命令 | 说明 |
+| --- | --- |
+| `pnpm vapor:prepare` | 读取根工程，生成根 `pages.json`、`manifest.json`、`.vapor` 和 `style/vapor-native.css`；不复制源码、不创建子工程。 |
+| `pnpm vapor:open` | 用 HBuilderX 打开仓库根目录。 |
+| `pnpm dev` / `pnpm dev:h5` | 通过 HBuilderX 启动根工程 Web；使用 HBuilderX 输出的地址。 |
+| `pnpm dev:app` | 仅打开根工程，设备运行由 HBuilderX 完成。 |
+| `pnpm vapor:check:web` / `pnpm vapor:check:android` | 对根工程执行 HBuilderX 编译检查。 |
+| `pnpm build` / `pnpm build:h5` / `pnpm vapor:build:web` | Web 正式发布命令，可能受 AppID 权限影响；验证时不要执行。 |
+| `pnpm build:app` | Android 正式 `pack`，可能提交打包任务；验证时不要执行。 |
+| `pnpm vapor:precheck:android` | Android 打包预检，访问打包服务，不是纯离线检查。 |
 
-# 或通过命令行参数直接指定
-pnpm create unibest my-project --i18n --login
-```
+正式 Web 发布和 Android 打包需要登录 HBuilderX 账号拥有或共享目标 AppID。默认值来自 `manifest.config.ts` / `env/`，可用 `VAPOR_UNI_APPID` 覆盖。包装器会检查结构化结果、错误文本和明确的编译成功信息；Vite 启动/停止日志或进程退出码 0 本身不能证明成功。
 
-### 方式三：创建后添加 Feature
+## 兼容性边界
 
-```bash
-cd my-project
+- `manifest.config.ts` 原生声明 `uni-app-x` Vapor、bytecode、TypeScript script 和 style isolation v2；Web 路由使用 `web.router`，不要重新加入会遮蔽它的 `h5.router`。
+- HTTP wrapper 和工具上传会显式准备 Vapor 请求参数；`hooks/useUpload.ts` 也已显式准备 URL、header 和 timeout；上传行为仍需目标端验收。
+- 原生 CSS 会处理静态/字面动态类名、safelist、`:root` 和 `rem`；计算式类名、任意浏览器 CSS 需要独立检查，`text-indent` 可能产生原生警告。
+- `@uni-ku/root`、自动 layout 包装、组件自动注册未启用；legacy UI（例如 `z-paging`）不能默认视为兼容。
+- mini-program、iOS、HarmonyOS、真实设备、视觉一致性、认证流程和正式发行均未由“编译成功”覆盖。
 
-# 添加多语言
-pnpm create unibest add i18n
+## 当前验证记录
 
-# 添加登录策略
-pnpm create unibest add login
+以下为 2026-12-01 **直接根工程迁移后**实际运行的结果。旧 `.vapor-project` 方案的测试和编译结果仅是历史记录，不得冒充本分支验证。
 
-# 同时添加多个
-pnpm create unibest add i18n login
-```
+| 检查 | 当前结果 |
+| --- | --- |
+| `pnpm vapor:prepare` 与根配置断言 | 通过：原仓库根工程，3 个页面，原静态资源完整保留 |
+| HBuilderX 5.34 `pnpm vapor:check:web` | 通过：根工程 Vapor 编译成功 |
+| HBuilderX 5.34 `pnpm vapor:check:android` | 通过：Vapor 字节码、3 个页面；保留一条 `text-indent` 警告 |
+| `pnpm test:run` / `pnpm test:toolchain` | 62 个应用测试与 20 个工具链测试通过 |
+| `pnpm type-check` | 通过，包含 `.uvue` 源码 |
+| 定向 ESLint / 全量 lint / `git diff --check` | 应用源码及本次配置/脚本的 ESLint、空白检查通过；全量 lint 仍有旧 CLI/图表功能及发布脚本问题 |
+| 正式 Web 发布 / Android 打包 | 本次文档任务不执行 |
+| 真机、iOS、HarmonyOS、小程序验收 | 未验证 |
 
-### 方式四：直接克隆开发（备选）
+## Legacy 说明
 
-```bash
-# 克隆本仓库作为基础模板
-git clone https://github.com/feige996/unibest.git my-project
-cd my-project
+以下内容属于原 unibest legacy 工作流，不能覆盖本分支的 Vapor 结论：传统 `uni` CLI 的 `dev:*` / `build:*`、`dist/build/*` 产物、无需 HBuilderX 的旧说明，以及原有多端兼容性表。它们是否仍可用，需以对应 legacy 分支/配置和独立验证为准。
 
-# 安装依赖并运行
-pnpm install
-pnpm dev        # 运行 H5
-pnpm dev:mp     # 运行微信小程序
-pnpm dev:app    # 运行 App
-```
-
-## 📦 运行（支持热更新）
-
-- web平台： `pnpm dev:h5`, 然后打开 [http://localhost:9000/](http://localhost:9000/)。
-- weixin平台：`pnpm dev:mp` 然后打开微信开发者工具，导入本地文件夹，选择本项目的`dist/dev/mp-weixin` 文件。
-- APP平台：`pnpm dev:app`, 然后打开 `HBuilderX`，导入刚刚生成的`dist/dev/app` 文件夹，选择运行到模拟器(开发时优先使用)，或者运行的安卓/ios基座。(如果是 `安卓` 和 `鸿蒙` 平台，则不用这个方式，可以把整个unibest项目导入到hbx，通过hbx的菜单来运行到对应的平台。)
-
-## 🔗 发布
-
-- web平台： `pnpm build:h5`，打包后的文件在 `dist/build/h5`，可以放到web服务器，如nginx运行。如果最终不是放在根目录，可以在 `manifest.config.ts` 文件的 `h5.router.base` 属性进行修改。
-- weixin平台：`pnpm build:mp`, 打包后的文件在 `dist/build/mp-weixin`，然后通过微信开发者工具导入，并点击右上角的“上传”按钮进行上传。
-- APP平台：`pnpm build:app`, 然后打开 `HBuilderX`，导入刚刚生成的`dist/build/app` 文件夹，选择发行 - APP云打包。(如果是 `安卓` 和 `鸿蒙` 平台，则不用这个方式，可以把整个unibest项目导入到hbx，通过hbx的菜单来发行到对应的平台。)
-
-## 📄 License
+## License
 
 [MIT](https://opensource.org/license/mit/)
-
-Copyright (c) 2025 菲鸽
-
-## 捐赠
-
-<p align='center'>
-<img alt="special sponsor appwrite" src="https://oss.laf.run/ukw0y1-site/pay/wepay.png" height="330" style="display:inline-block; height:330px;">
-<img alt="special sponsor appwrite" src="https://oss.laf.run/ukw0y1-site/pay/alipay.jpg" height="330" style="display:inline-block; height:330px; margin-left:10px;">
-</p>
