@@ -209,3 +209,11 @@ describe('守卫不会死循环', () => {
     expect(getTabbarRedirectPath(redirectPath)).toBe('')
   })
 })
+
+describe('tabbar storage boundary', () => {
+  it('falls back to home for an invalid persisted route', async () => {
+    vi.mocked(uni.getStorageSync).mockReturnValueOnce({ path: '/pages/me/me' })
+    const { tabbarStore } = await setupStore(ADMIN_TAB_IS_LAST)
+    expect(tabbarStore.curIdx).toBe(0)
+  })
+})

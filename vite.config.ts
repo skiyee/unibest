@@ -6,11 +6,12 @@ import UniPages from '@uni-helper/vite-plugin-uni-pages'
 import UnoCSS from 'unocss/vite'
 import AutoImport from 'unplugin-auto-import/vite'
 import { defineConfig, loadEnv } from 'vite'
-import { resolveVaporToolchain } from './scripts/vapor-toolchain.mjs'
+import { resolveVaporToolchain, validateVaporToolchainSync } from './scripts/vapor-toolchain.mjs'
 import pagesConfig from './pages.config'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
-const hbuilderRequire = createRequire(resolveVaporToolchain().cliPackage)
+const vaporToolchain = validateVaporToolchainSync(resolveVaporToolchain())
+const hbuilderRequire = createRequire(vaporToolchain.cliPackage)
 const uniModule = hbuilderRequire('@dcloudio/vite-plugin-uni')
 const Uni = uniModule.default || uniModule
 const shared = hbuilderRequire('@dcloudio/uni-cli-shared')

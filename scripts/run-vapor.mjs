@@ -1,9 +1,8 @@
 import { spawn } from 'node:child_process'
-import { access } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { classifyVaporCliResult, createVaporOutputCapture, resolveVaporToolchain } from './vapor-toolchain.mjs'
+import { classifyVaporCliResult, createVaporOutputCapture, resolveVaporNodeEnv, resolveVaporToolchain, validateVaporToolchain } from './vapor-toolchain.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const project = repoRoot
@@ -21,10 +20,13 @@ if (!Object.hasOwn(commands, action)) {
   throw new Error(`Unknown Vapor action: ${action}. Choose ${Object.keys(commands).join(', ')}.`)
 }
 
-const toolchain = resolveVaporToolchain()
-await access(toolchain.cli)
-await access(toolchain.cliPackage)
-const env = { ...process.env, NODE_ENV: action.startsWith('build:') ? 'production' : process.env.NODE_ENV || 'development', HBUILDERX_PLUGIN_PACKAGE: toolchain.cliPackage }
+const toolchain = await validateVaporToolchain(resolveVaporToolchain())
+const env = {
+  ...process.env,
+  NODE_ENV: resolveVaporNodeEnv(action),
+  HBUILDERX_PLUGIN_PACKAGE: toolchain.cliPackage,
+  HBUILDERX_CLI: toolchain.cli,
+}
 const prepared = await run(process.execPath, [path.join(repoRoot, 'scripts/prepare-vapor-project.mjs')])
 process.exitCode = prepared === 0 ? await run(toolchain.cli, commands[action], action) : prepared
 

@@ -51,7 +51,7 @@ onLoad(() => {
     </view>
 
     <view class="m-auto mb-2 max-w-100">
-      <text class="text-justify indent text-4">
+      <text class="text-justify text-4">
         {{ description }}
       </text>
     </view>

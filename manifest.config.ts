@@ -38,8 +38,8 @@ export default {
   },
   'app-android': {
     distribute: {
-      minSdkVersion: 21,
-      targetSdkVersion: 30,
+      minSdkVersion: 23,
+      targetSdkVersion: 36,
       abiFilters: ['armeabi-v7a', 'arm64-v8a'],
       permissions: [
         '<uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>',

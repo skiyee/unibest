@@ -1,4 +1,5 @@
 import type { IUserInfoRes } from '@/api/types/login'
+import { isUserInfoRes } from '@/api/types/login'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import {
@@ -19,18 +20,14 @@ export const useUserStore = defineStore(
     // 定义用户信息
     const userInfo = ref<IUserInfoRes>({ ...userInfoState })
     // 设置用户信息
-    const setUserInfo = (val: IUserInfoRes) => {
-      console.log('设置用户信息', val)
-      // 若头像为空 则使用默认头像
-      if (!val.avatar) {
-        val.avatar = userInfoState.avatar
+    const setUserInfo = (val: unknown) => {
+      if (!isUserInfoRes(val)) {
+        throw new Error('用户信息格式不正确')
       }
-      userInfo.value = val
+      userInfo.value = { ...val, avatar: val.avatar || userInfoState.avatar }
     }
     const setUserAvatar = (avatar: string) => {
       userInfo.value.avatar = avatar
-      console.log('设置用户头像', avatar)
-      console.log('userInfo', userInfo.value)
     }
     // 删除用户信息
     const clearUserInfo = () => {
@@ -56,6 +53,6 @@ export const useUserStore = defineStore(
     }
   },
   {
-    persist: true,
+    persist: { paths: ['userInfo'] },
   },
 )

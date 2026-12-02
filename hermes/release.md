@@ -1,49 +1,38 @@
-# 发布流程
+# 验证与发布边界
 
-## 1. 微信小程序上传(`pnpm upload:mp`)
+## 本地验证
 
-脚本 `scripts/upload-weixin.js` 全自动:构建(`build:mp:prod`,跳过打开开发者工具)→ miniprogram-ci 上传。
-
-```bash
-pnpm upload:mp                                  # 版本取 package.json,描述取最新 Git commit
-pnpm upload:mp --version=1.0.1                  # 指定版本号
-pnpm upload:mp --desc="修复登录bug"              # 指定描述
-pnpm upload:mp --robot=2                        # 指定机器人(1-30,多人协作避免互相覆盖)
+```sh
+pnpm vapor:prepare
+pnpm vapor:open
+pnpm vapor:check:web
+pnpm vapor:check:android
+pnpm test:run
+pnpm type-check
+pnpm exec eslint <changed-files>
+git diff --check
 ```
 
-版本号优先级:命令行 > package.json;描述优先级:命令行 > Git commit > 时间戳。
+全量 `pnpm lint` 包含 legacy CLI feature、图表与旧脚本；有失败时必须报告具体范围，不能用定向通过替代全量通过。当前实际结果见 [VAPOR-MODE.md](../VAPOR-MODE.md)。
 
-**前置条件(缺一上传失败)**:
-1. 公众平台已开通「小程序代码上传」权限并配置 IP 白名单
-2. 根目录有私钥文件 `private.<appid>.key`(appid 与 `env/.env` 的 `VITE_WX_APPID` 一致)
-3. 上传后到公众平台「版本管理 → 开发版本」设为体验版
+## 正式操作
 
-## 2. 版本管理(changesets)
+| 命令 | 行为 |
+| --- | --- |
+| `pnpm build` / `pnpm build:h5` / `pnpm vapor:build:web` | HBuilderX Web 正式发布 |
+| `pnpm build:app` / `pnpm build:app-android` | HBuilderX Android pack，可能提交远程打包任务 |
+| `pnpm vapor:precheck:android` | 访问打包服务的预检，使用 production 配置 |
 
-```bash
-pnpm upload:changeset   # 生成变更记录 + 消费变更(升版本)
-```
+这些操作需要用户明确授权及目标 AppID 权限，适配检查时不执行。CLI 检查 action 特定成功信息并拒绝明确失败或不完整状态；进程退出码 0、Vite ready、提交任务不等于发布/打包完成。
 
-- 对外可见的变更(新页面、接口变动、依赖升级)提交 changeset
-- `pnpm bump-version` 单独升 package.json 版本(上传脚本读它)
+发布前单独核对生产环境、后端地址、AppID、Android API 23 最低版本/目标 API 36、插件兼容性和签名。最终 APK 行为不由编译检查覆盖。
 
-## 3. uni-app 依赖升级
+## 尚未验收的旧流程
 
-```bash
-pnpm uvm        # 交互式升级 @dcloudio/* 全家桶
-pnpm uvm-rm     # 清理升级残留
-```
+本分支没有 `dev:mp`、`build:mp`、`build:mp:prod`，旧 [upload-weixin.js](../scripts/upload-weixin.js) 与 CLI features 不构成 Vapor 小程序发布路径。iOS、HarmonyOS、小程序、真机、正式发行和性能均须单独验收。
 
-升级后必跑:`pnpm type-check && pnpm test:run`,并三端冒烟(`dev` / `dev:mp` / `dev:app`)。
+依赖升级不要直接运行 legacy `uvm` 替代 HBuilderX 编译链。此分支验证工具链为同一标准 HBuilderX.app 安装内的 5.34.x，CLI 与 Vite 加载时均校验。
 
-## 4. 环境切换
+## Git
 
-env 文件在 `env/` 目录,按 mode 叠加:`.env`(公共)→ `.env.development` / `.env.test` / `.env.production`。发布前核对生产 env:接口地址、微信三环境地址(`VITE_SERVER_BASEURL__WEIXIN_*`)、`VITE_DELETE_CONSOLE=true`。
-
-## 5. 合入前门禁
-
-```bash
-pnpm type-check && pnpm lint && pnpm test:run
-```
-
-提交信息 conventional commits(commitlint 强制):`feat: / fix: / docs: / style: / refactor: / perf: / test: / chore:`。
+只保留本地改动。未经用户明确要求，不 commit、push、merge、rebase、pull、创建 PR 或执行破坏性恢复。提交由用户审核后自行完成。

@@ -1,44 +1,43 @@
-import { getLastPage } from '@/utils'
+import { getAllPages, getLastPage, HOME_PAGE, parseUrlToObj } from '@/utils'
 import { debounce } from '@/utils/debounce'
 
+export const LOGIN_PAGE = '/pages/login/index'
+
 interface ToLoginPageOptions {
-  /**
-   * 跳转模式, uni.navigateTo | uni.reLaunch
-   * @default 'navigateTo'
-   */
   mode?: 'navigateTo' | 'reLaunch'
-  /**
-   * 查询参数
-   * @example '?redirect=/pages/home/index'
-   */
   queryString?: string
 }
 
-// TODO: 自己增加登录页
-const LOGIN_PAGE = '/pages/login/index'
+/** Navigation options are already decoded by uni-app; never decode them again. */
+export function getLoginRedirect(value: unknown): string {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || value.split('').some(character => character.charCodeAt(0) <= 32)) {
+    return HOME_PAGE
+  }
+  const { path } = parseUrlToObj(value)
+  if (path === LOGIN_PAGE || !getAllPages().some(page => page.path === path)) {
+    return HOME_PAGE
+  }
+  return value
+}
 
-/**
- * 跳转到登录页, 带防抖处理
- *
- * 如果要立即跳转，不做延时，可以使用 `toLoginPage.flush()` 方法
- */
+/** Debounce expired-session navigation and preserve a validated local return route. */
 export const toLoginPage = debounce((options: ToLoginPageOptions = {}) => {
-  const { mode = 'navigateTo', queryString = '' } = options
-
-  const url = `${LOGIN_PAGE}${queryString}`
-
-  // 获取当前页面路径
   const currentPage = getLastPage()
-  const currentPath = currentPage?.route ? `/${currentPage.route}` : ''
-  // 如果已经在登录页，则不跳转
+  const route = currentPage?.route
+  const currentPath = typeof route === 'string' ? (route.startsWith('/') ? route : `/${route}`) : ''
   if (currentPath === LOGIN_PAGE) {
     return
   }
-
-  if (mode === 'navigateTo') {
-    uni.navigateTo({ url })
+  let queryString = options.queryString || ''
+  if (!queryString && currentPath) {
+    const redirect = getLoginRedirect(currentPath)
+    queryString = `?redirect=${encodeURIComponent(redirect)}`
+  }
+  const url = `${LOGIN_PAGE}${queryString}`
+  if (options.mode === 'reLaunch') {
+    uni.reLaunch({ url })
   }
   else {
-    uni.reLaunch({ url })
+    uni.navigateTo({ url })
   }
 }, 500)

@@ -19,7 +19,7 @@
 - HBuilderX **5.34**，使用其 bundled `uniapp-cli-vite` 编译器
 - Node.js 20+
 - pnpm 9+（package manager 声明为 `pnpm@10.10.0`）
-- 非默认 HBuilderX 安装可设置 `HBUILDERX_PLUGIN_PACKAGE` 和/或 `HBUILDERX_CLI`；两者必须来自同一安装
+- 非默认 HBuilderX 安装可设置 `HBUILDERX_PLUGIN_PACKAGE` 和/或 `HBUILDERX_CLI`；两者必须来自同一标准 macOS HBuilderX.app 安装，CLI 与 Vite 均校验编译器为 5.34.x
 - Vite 配置直接从 HBuilderX 解析 uni-app 编译器；没有启用 `@uni-ku/root` 自动布局包装，也没有组件自动注册，组件和 tabbar 应显式导入/渲染
 
 ## 目录与事实源
@@ -65,32 +65,31 @@ pnpm vapor:check:android
 | `pnpm vapor:check:web` / `pnpm vapor:check:android` | 对根工程执行 HBuilderX 编译检查。 |
 | `pnpm build` / `pnpm build:h5` / `pnpm vapor:build:web` | Web 正式发布命令，可能受 AppID 权限影响；验证时不要执行。 |
 | `pnpm build:app` | Android 正式 `pack`，可能提交打包任务；验证时不要执行。 |
-| `pnpm vapor:precheck:android` | Android 打包预检，访问打包服务，不是纯离线检查。 |
+| `pnpm vapor:precheck:android` | Android 打包预检，使用 production 配置并访问打包服务，不是纯离线检查。 |
 
 正式 Web 发布和 Android 打包需要登录 HBuilderX 账号拥有或共享目标 AppID。默认值来自 `manifest.config.ts` / `env/`，可用 `VAPOR_UNI_APPID` 覆盖。包装器会检查结构化结果、错误文本和明确的编译成功信息；Vite 启动/停止日志或进程退出码 0 本身不能证明成功。
 
 ## 兼容性边界
 
 - `manifest.config.ts` 原生声明 `uni-app-x` Vapor、bytecode、TypeScript script 和 style isolation v2；Web 路由使用 `web.router`，不要重新加入会遮蔽它的 `h5.router`。
-- HTTP wrapper 和工具上传会显式准备 Vapor 请求参数；`hooks/useUpload.ts` 也已显式准备 URL、header 和 timeout；上传行为仍需目标端验收。
-- 原生 CSS 会处理静态/字面动态类名、safelist、`:root` 和 `rem`；计算式类名、任意浏览器 CSS 需要独立检查，`text-indent` 可能产生原生警告。
+- HTTP/Alova 与两个上传入口显式准备 Vapor 请求参数并校验响应；Android 普通文件使用 `tempFiles[0].path`。401 接入登录页，会话代际阻止过期响应覆盖新会话；真实认证/上传仍需目标端验收。
+- 原生 CSS 会处理静态/字面动态类名、safelist、`:root` 和 `rem`；原生不生成 icon utility，prepare 明确提示并要求图片等 fallback。未知或 variant `@apply` 会拒绝；首页原生缩进警告已修复。
 - `@uni-ku/root`、自动 layout 包装、组件自动注册未启用；legacy UI（例如 `z-paging`）不能默认视为兼容。
 - mini-program、iOS、HarmonyOS、真实设备、视觉一致性、认证流程和正式发行均未由“编译成功”覆盖。
 
 ## 当前验证记录
 
-以下为 2026-12-01 **直接根工程迁移后**实际运行的结果。旧 `.vapor-project` 方案的测试和编译结果仅是历史记录，不得冒充本分支验证。
+以下为 2026-12-02 根工程修复后的实际结果，完整范围见 [VAPOR-MODE.md](VAPOR-MODE.md)。旧独立子工程方案仅属于历史记录。
 
 | 检查 | 当前结果 |
 | --- | --- |
-| `pnpm vapor:prepare` 与根配置断言 | 通过：原仓库根工程，3 个页面，原静态资源完整保留 |
-| HBuilderX 5.34 `pnpm vapor:check:web` | 通过：根工程 Vapor 编译成功 |
-| HBuilderX 5.34 `pnpm vapor:check:android` | 通过：Vapor 字节码、3 个页面；保留一条 `text-indent` 警告 |
-| `pnpm test:run` / `pnpm test:toolchain` | 62 个应用测试与 20 个工具链测试通过 |
-| `pnpm type-check` | 通过，包含 `.uvue` 源码 |
-| 定向 ESLint / 全量 lint / `git diff --check` | 应用源码及本次配置/脚本的 ESLint、空白检查通过；全量 lint 仍有旧 CLI/图表功能及发布脚本问题 |
-| 正式 Web 发布 / Android 打包 | 本次文档任务不执行 |
-| 真机、iOS、HarmonyOS、小程序验收 | 未验证 |
+| 根工程 prepare | 通过：4 个页面（含已接入现有 API 的登录页），不复制源码或生成子工程 |
+| HBuilderX 5.34 Web / Android | 均通过：Vapor、4 页；最终 Android 无原生 CSS 或不支持属性警告 |
+| 应用 / 工具链测试 | 140 个应用测试、38 个工具链测试通过 |
+| 类型 / 定向 ESLint / 空白检查 | 通过 |
+| 全仓库 lint | 仍有 legacy 810 个错误、63 个警告，范围见验证记录，不能称全量通过 |
+| 发布 / 打包 / 远程预检 | 未执行 |
+| 真机、视觉、真实认证/上传、iOS、HarmonyOS、小程序 | 未验收 |
 
 ## Legacy 说明
 

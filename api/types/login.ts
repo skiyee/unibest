@@ -1,3 +1,5 @@
+import { isNonEmptyString, isPositiveNumber, isRecord } from '@/utils/validation'
+
 // 认证模式类型
 export type AuthMode = 'single' | 'double'
 
@@ -88,8 +90,11 @@ export interface IUpdatePassword {
  * @param tokenRes 登录响应数据
  * @returns 是否为单Token响应
  */
-export function isSingleTokenRes(tokenRes: IAuthLoginRes): tokenRes is ISingleTokenRes {
-  return 'token' in tokenRes && !('refreshToken' in tokenRes)
+export function isSingleTokenRes(tokenRes: unknown): tokenRes is ISingleTokenRes {
+  return isRecord(tokenRes)
+    && isNonEmptyString(tokenRes.token)
+    && isPositiveNumber(tokenRes.expiresIn)
+    && !('refreshToken' in tokenRes)
 }
 
 /**
@@ -97,6 +102,21 @@ export function isSingleTokenRes(tokenRes: IAuthLoginRes): tokenRes is ISingleTo
  * @param tokenRes 登录响应数据
  * @returns 是否为双Token响应
  */
-export function isDoubleTokenRes(tokenRes: IAuthLoginRes): tokenRes is IDoubleTokenRes {
-  return 'accessToken' in tokenRes && 'refreshToken' in tokenRes
+export function isDoubleTokenRes(tokenRes: unknown): tokenRes is IDoubleTokenRes {
+  return isRecord(tokenRes)
+    && isNonEmptyString(tokenRes.accessToken)
+    && isNonEmptyString(tokenRes.refreshToken)
+    && isPositiveNumber(tokenRes.accessExpiresIn)
+    && isPositiveNumber(tokenRes.refreshExpiresIn)
+}
+
+/** Validate user/role data before allowing it to influence navigation or persistence. */
+export function isUserInfoRes(value: unknown): value is IUserInfoRes {
+  return isRecord(value)
+    && typeof value.userId === 'number' && Number.isSafeInteger(value.userId) && value.userId >= 0
+    && isNonEmptyString(value.username)
+    && typeof value.nickname === 'string'
+    && (value.avatar === undefined || typeof value.avatar === 'string')
+    && (value.role === undefined || isNonEmptyString(value.role))
+    && (value.roles === undefined || (Array.isArray(value.roles) && value.roles.every(isNonEmptyString)))
 }

@@ -4,11 +4,11 @@ import type { PageMetaDatum, SubPackages } from '@uni-helper/vite-plugin-uni-pag
 import { isMpWeixin } from '@uni-helper/uni-env'
 
 import { pages, subPackages } from '@/pages.json'
+import { isRecord } from './validation'
 
 export interface PageInstance {
   route?: string
   options?: Record<string, string | number | boolean | null | undefined>
-  $page?: Page.PageInstance<AnyObject, object> & { fullPath?: string }
 }
 
 export function getLastPage() {
@@ -29,53 +29,52 @@ export function currRoute() {
       query: {},
     }
   }
-  const fullPath = lastPage.$page?.fullPath || ''
-  if (fullPath) {
-    return parseUrlToObj(fullPath)
-  }
-
-  const route = lastPage.route || ''
-  if (route) {
-    const query: Record<string, string> = {}
-    Object.entries(lastPage.options || {}).forEach(([key, value]) => {
-      query[key] = String(value ?? '')
-    })
-    return {
-      path: route.startsWith('/') ? route : `/${route}`,
-      query,
-    }
-  }
-
-  return parseUrlToObj(fullPath)
-}
-
-export function ensureDecodeURIComponent(url: string) {
-  if (url.startsWith('%')) {
-    return ensureDecodeURIComponent(decodeURIComponent(url))
-  }
-  return url
-}
-/**
- * 解析 url 得到 path 和 query
- * 比如输入url: /pages/login/login?redirect=%2Fpages%2Fdemo%2Fbase%2Froute-interceptor
- * 输出: {path: /pages/login/login, query: {redirect: /pages/demo/base/route-interceptor}}
- */
-export function parseUrlToObj(url: string) {
-  const [path, queryStr] = url.split('?')
-  // console.log(path, queryStr)
-
-  if (!queryStr) {
-    return {
-      path,
-      query: {},
-    }
+  const route = lastPage.route
+  if (typeof route !== 'string' || !route) {
+    return { path: '', query: {} }
   }
   const query: Record<string, string> = {}
-  queryStr.split('&').forEach((item) => {
-    const [key, value] = item.split('=')
-    // console.log(key, value)
-    query[key] = ensureDecodeURIComponent(value) // 这里需要统一 decodeURIComponent 一下，可以兼容h5和微信y
-  })
+  if (isRecord(lastPage.options)) {
+    Object.entries(lastPage.options).forEach(([key, value]) => {
+      if (['__proto__', 'constructor', 'prototype'].includes(key))
+        return
+      if (value == null || ['string', 'number', 'boolean'].includes(typeof value)) {
+        query[key] = String(value ?? '')
+      }
+    })
+  }
+  return { path: route.startsWith('/') ? route : `/${route}`, query }
+}
+
+/** Decode one URL encoding layer; malformed external input remains readable. */
+export function ensureDecodeURIComponent(value: unknown): string {
+  if (typeof value !== 'string')
+    return ''
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '))
+  }
+  catch {
+    return value
+  }
+}
+
+/** Parse route query flags/empty values without throwing on untrusted input. */
+export function parseUrlToObj(url: string) {
+  const fragmentless = url.split('#', 1)[0]
+  const separator = fragmentless.indexOf('?')
+  const path = separator < 0 ? fragmentless : fragmentless.slice(0, separator)
+  const query: Record<string, string> = {}
+  if (separator >= 0) {
+    for (const item of fragmentless.slice(separator + 1).split('&')) {
+      if (!item)
+        continue
+      const equals = item.indexOf('=')
+      const key = ensureDecodeURIComponent(equals < 0 ? item : item.slice(0, equals))
+      if (!key || ['__proto__', 'constructor', 'prototype'].includes(key))
+        continue
+      query[key] = ensureDecodeURIComponent(equals < 0 ? '' : item.slice(equals + 1))
+    }
+  }
   return { path, query }
 }
 /**

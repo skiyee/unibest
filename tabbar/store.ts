@@ -43,8 +43,8 @@ function hasRequiredRoles(item: CustomTabBarItem, roles: UserRole[]) {
 /** 当前用户可见的 tabbar 列表（按 roles 过滤后） */
 const tabbarList = computed(() => baseTabbarList.filter(item => hasRequiredRoles(item, userRoles.value)))
 
-export function normalizeRoutePath(path?: string) {
-  if (!path) {
+export function normalizeRoutePath(path?: unknown) {
+  if (typeof path !== 'string' || !path) {
     return ''
   }
   const _path = path.split('?')[0]

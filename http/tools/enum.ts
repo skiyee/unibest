@@ -1,4 +1,6 @@
-import type { HttpError, IResponse } from '@/http/types'
+import type { HttpError } from '@/http/types'
+
+export { getResponseMessage } from '../response'
 
 export enum ResultEnum {
   // 0和200当做成功都很普遍，这里直接兼容两者（PS：0和200通常都不会当做错误码，但是有的接口会返回0，有的接口会返回200）
@@ -32,10 +34,6 @@ export enum HttpErrorType {
 
 export function isSuccessResultCode(code: number): boolean {
   return [ResultEnum.Success0, ResultEnum.Success200].includes(code)
-}
-
-export function getResponseMessage(responseData: Partial<IResponse<any>> | undefined, fallback = '请求错误'): string {
-  return responseData?.msg || responseData?.message || fallback
 }
 
 export function createHttpError<T>(params: HttpError<T>): HttpError<T> {

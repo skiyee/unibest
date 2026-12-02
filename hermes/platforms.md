@@ -1,67 +1,44 @@
 # 平台适配手册
 
-## 1. 差异处理决策树
+## 编译边界
 
-```
-这个差异编译期就能确定吗?
-├── 能  → 条件编译(#ifdef / #ifndef)
-└── 不能 → 运行时 API 判断(uni.getSystemInfoSync().uniPlatform)
-```
+根工程使用 HBuilderX 5.34 uni-app x Vapor。页面和组件是 `.uvue`，根 [App.uvue](../App.uvue) 和 [main.ts](../main.ts) 是入口，不维护独立子工程。
 
-- 构建脚本/插件层面:`process.env.UNI_PLATFORM`(仅 vite.config.ts、构建脚本内可用)
-- 禁止:用 UA 嗅探替代条件编译;在能编译期剔除的代码里留运行时 if
+| 标识 | 使用场景 |
+| --- | --- |
+| `VUE3-VAPOR` | Vapor 特有行为，例如显式请求准备和样式隔离 |
+| `APP` | 原生请求、文件系统和原生 CSS |
+| `APP-ANDROID` | 仅 Android 行为 |
+| `H5` | Web DOM、浏览器事件和代理 |
+| `MP-WEIXIN` | 微信 `chooseMedia` 和请求差异 |
 
-## 2. 条件编译速查
+使用 `// #ifdef` / `// #endif`，模板和样式使用对应注释。只在编译期无法确定的设备差异处读取运行时能力。不要把浏览器 API 放进原生代码。
 
-```vue
-<script setup lang="ts">
-// #ifdef H5
-import { h5Api } from '@/utils/h5'
-// #endif
-// #ifndef MP-WEIXIN
-// 所有平台生效,除微信小程序
-// #endif
-</script>
+## 当前适配点
 
-<template>
-  <!-- #ifdef APP-PLUS -->
-  <view>仅 APP</view>
-  <!-- #endif -->
-</template>
-```
+| 差异点 | 实现与约束 |
+| --- | --- |
+| 编译器 | [vite.config.ts](../vite.config.ts) 与 CLI 入口均检查同一标准 HBuilderX.app 安装和 5.34.x 版本 |
+| Web 路由 | [manifest.config.ts](../manifest.config.ts) 使用 `web.router`；环境目录从项目根解析 |
+| HTTP 请求 | [http.ts](../http/http.ts) 在 Vapor 显式准备 URL、query 和 Authorization；APP 分支移除 `dataType` / `responseType` |
+| 普通文件选择 | [uploadShared.ts](../utils/uploadShared.ts) 使用 `chooseFile.tempFiles[0].path`，Android 不支持 `tempFilePaths` |
+| 图片选择 | 微信使用 `chooseMedia`，其他端使用 `chooseImage`，选择结果先校验路径和大小 |
+| 直接路径上传 | APP/小程序通过 FileSystemManager 获取大小；H5 读取 Blob 大小，不可读取时失败，不跳过限额 |
+| 组件与 layout | 当前不启用自动 layout 包装或组件自动注册，显式导入并渲染 |
+| 原生图标 | 不生成 UnoCSS icon utility；prepare 明确提示，tabbar 使用本地图片 fallback |
+| 原生样式 | 静态类和字面动态类、safelist、`rem` 转换；不支持的 variant `@apply` 会拒绝生成 |
+| Android 系统 | 最低 API 23（Android 6），目标 API 36；最终打包和插件兼容性尚需单独验收 |
 
-常用平台标识:`H5`、`MP-WEIXIN`、`MP-ALIPAY`、`MP-BAIDU`、`MP-TOUTIAO`、`MP-LARK`、`MP-QQ`、`MP-KUAISHOU`、`MP-JD`、`MP-XHS`、`APP-PLUS`(app-android / app-ios 可再细分)、`MP`(`%MP%` 或 `MP` 泛小程序)。
+## 多环境请求地址
 
-## 3. 本项目已存在的平台差异(改动时别破坏)
+[env/.env](../env/.env) 的 `VITE_SERVER_BASEURL` 是默认后端。微信开发、体验、正式版可配置 `VITE_SERVER_BASEURL__WEIXIN_DEVELOP` / `TRIAL` / `RELEASE`。H5 代理只适用于开发服务器；正式部署的 API 来源需要独立配置。
 
-| 差异点 | 位置 | 规则 |
-|--------|------|------|
-| devServer 代理(`VITE_APP_PROXY_*`) | src/http/interceptor.ts | 仅 H5 dev 生效;非 H5 端 dev 也是 build command,无代理 |
-| `responseType: 'json'` | src/http/http.ts | 用 `#ifndef MP-WEIXIN` 包裹,微信小程序不支持 |
-| eruda 调试面板 | vite.config.ts | 仅 H5 development |
-| 打包分析 visualizer | vite.config.ts | 仅 H5 production,产物在 `node_modules/.cache/visualizer/stats.html` |
-| 自动打开开发者工具 | scripts/open-dev-tools.js | mp-weixin / mp-alipay / mp-lark 构建后自动打开对应工具;上传脚本用 `SKIP_OPEN_DEVTOOLS=true` 跳过 |
-| bundle-optimizer 分包优化 | vite.config.ts | `enable: isMpWeixin`,仅微信小程序端 |
-| 原生插件资源复制 | vite.config.ts | 仅 app 平台且 `VITE_COPY_NATIVE_RES_ENABLE=true` |
+## 验证范围
 
-## 4. 多端请求地址
-
-`env/.env` 支持按微信开发者工具 envVersion 覆写(不配则回退 `VITE_SERVER_BASEURL`):
-
-```ini
-VITE_SERVER_BASEURL = 'https://api.example.com'
-VITE_SERVER_BASEURL__WEIXIN_DEVELOP = 'https://dev.xxx.com'   # 开发版
-VITE_SERVER_BASEURL__WEIXIN_TRIAL  = 'https://trial.xxx.com'  # 体验版
-VITE_SERVER_BASEURL__WEIXIN_RELEASE = 'https://prod.xxx.com'  # 正式版
+```sh
+pnpm vapor:open
+pnpm vapor:check:web
+pnpm vapor:check:android
 ```
 
-## 5. 平台命令
-
-```bash
-pnpm dev            # H5
-pnpm dev:mp         # 微信小程序(其余 dev:mp-alipay / mp-baidu / mp-jd / mp-kuaishou / mp-lark / mp-qq / mp-toutiao / mp-xhs 同理)
-pnpm dev:app        # APP(app-android / app-ios 可细分)
-pnpm build:mp       # 微信小程序生产构建
-```
-
-新增平台特定行为时,同步更新本文第 3 节的差异点表。
+编译成功只证明编译检查成功。登录、上传、Token 刷新、浏览器自动填充、布局、真机和其他平台须另行验证。Vitest 使用 Vue/jsdom，不执行 uni-app 条件编译。

@@ -43,6 +43,34 @@ describe('prepareHttpRequest', () => {
     expect(prepared.url).toBe('https://api.example.test/items')
   })
 
+  it('skips authentication and removes a caller-provided authorization header', () => {
+    const prepared = prepareHttpRequest({
+      url: 'https://api.example.test/public',
+      header: { 'Authorization': 'Bearer stale', 'X-Trace': 'trace-id' },
+      skipAuth: true,
+    })
+
+    expect(prepared.header).toEqual({ 'X-Trace': 'trace-id' })
+    expect(updateNowTime).not.toHaveBeenCalled()
+  })
+
+  it('does not mutate the source options while preparing a request', () => {
+    const options = {
+      url: '/items',
+      query: { page: 1 },
+      header: { 'X-Trace': 'trace-id' },
+    }
+
+    const prepared = prepareHttpRequest(options)
+
+    expect(options).toEqual({
+      url: '/items',
+      query: { page: 1 },
+      header: { 'X-Trace': 'trace-id' },
+    })
+    expect(prepared).not.toBe(options)
+  })
+
   it('preserves native upload fields while adding authorization', () => {
     const uploadFields = {
       filePath: '_doc/avatar.png',

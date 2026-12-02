@@ -5,6 +5,10 @@ export type CustomRequestOptions = UniApp.RequestOptions & {
   query?: Record<string, any>
   /** 出错时是否隐藏错误提示 */
   hideErrorToast?: boolean
+  /** 登录、刷新令牌、退出登录等内部认证请求不进入 401 刷新队列 */
+  skipAuthRefresh?: boolean
+  /** 跳过 Authorization 注入，供 Alova ignoreAuth 等显式匿名请求使用 */
+  skipAuth?: boolean
 } & IUniUploadFileOptions // 添加uni.uploadFile参数类型
 
 /** 主要提供给 openapi-ts-request 生成的代码使用 */

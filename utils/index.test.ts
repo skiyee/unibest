@@ -1,86 +1,81 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { currRoute } from './index'
-import { toLoginPage } from './toLoginPage'
-
-interface MockPage {
-  route?: string
-  options?: Record<string, string | number | boolean | null | undefined>
-  $page?: { fullPath?: string }
-}
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { currRoute, ensureDecodeURIComponent, getAllPages, parseUrlToObj } from './index'
+import { getLoginRedirect, LOGIN_PAGE, toLoginPage } from './toLoginPage'
 
 const getCurrentPagesMock = vi.mocked(getCurrentPages)
 
-describe('currRoute', () => {
-  beforeEach(() => {
-    getCurrentPagesMock.mockReset()
-  })
+beforeEach(() => {
+  getCurrentPagesMock.mockReturnValue([])
+  toLoginPage.cancel()
+})
 
-  it('优先使用旧版 H5 的 $page.fullPath，保留并解码 query', () => {
-    getCurrentPagesMock.mockReturnValue([{
-      route: 'pages/login/login',
-      options: { redirect: 'fallback-value' },
-      $page: {
-        fullPath: '/pages/login/login?redirect=%2Fpages%2Findex%2Findex%3Ffrom%3Dshare',
-      },
-    } as MockPage as ReturnType<typeof getCurrentPages>[number]])
-
-    expect(currRoute()).toEqual({
-      path: '/pages/login/login',
-      query: { redirect: '/pages/index/index?from=share' },
-    })
-  })
-
-  it('vapor 没有 fullPath 时使用 route/options', () => {
+describe('vapor route boundary', () => {
+  it('uses UniPage.route/options even when a stale legacy fullPath is present', () => {
     getCurrentPagesMock.mockReturnValue([{
       route: 'pages/me/me',
-      options: { from: 'login', count: 2, empty: null },
-    } as MockPage as ReturnType<typeof getCurrentPages>[number]])
+      options: { from: 'a b', count: 2, empty: null },
+      $page: { fullPath: '/wrong?ignored=true' },
+    } as unknown as ReturnType<typeof getCurrentPages>[number]])
+    expect(currRoute()).toEqual({ path: '/pages/me/me', query: { from: 'a b', count: '2', empty: '' } })
+  })
 
-    expect(currRoute()).toEqual({
+  it('returns an empty route for an empty page stack', () => {
+    expect(currRoute()).toEqual({ path: '', query: {} })
+  })
+
+  it('parses flags, equals in values, plus signs and encoded query keys', () => {
+    expect(parseUrlToObj('/pages/me/me?flag&a%20b=a%20b&token=a=b&name=a+b&&#fragment')).toEqual({
       path: '/pages/me/me',
-      query: { from: 'login', count: '2', empty: '' },
+      query: { 'flag': '', 'a b': 'a b', 'token': 'a=b', 'name': 'a b' },
     })
   })
 
-  it('没有当前页面时返回空路由', () => {
-    getCurrentPagesMock.mockReturnValue([])
-
-    expect(currRoute()).toEqual({ path: '', query: {} })
+  it('does not throw on damaged encoding or recursively decode redirects', () => {
+    expect(parseUrlToObj('/?bad=%E0%A4%A&nested=%252Fpages%252Fme%252Fme')).toEqual({
+      path: '/',
+      query: { bad: '%E0%A4%A', nested: '%2Fpages%2Fme%2Fme' },
+    })
+    expect(ensureDecodeURIComponent(undefined)).toBe('')
+    expect(parseUrlToObj('/?__proto__=x&constructor=x&prototype=x').query).toEqual({})
   })
 })
 
-describe('toLoginPage', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.clearAllMocks()
-    getCurrentPagesMock.mockReturnValue([])
+describe('login navigation', () => {
+  it('has a registered login route', () => {
+    expect(getAllPages().some(page => page.path === LOGIN_PAGE)).toBe(true)
   })
 
-  afterEach(() => {
-    toLoginPage.cancel()
-    vi.useRealTimers()
+  it('falls back from external, missing, encoded and self redirects', () => {
+    for (const route of ['//evil.test', 'https://evil.test', '/pages/missing', LOGIN_PAGE, '%2Fpages%2Fme%2Fme', '/pages/me/me\\evil', '/pages/me/me\n']) {
+      expect(getLoginRedirect(route)).toBe('/pages/index/index')
+    }
+    expect(getLoginRedirect('/pages/me/me?from=login')).toBe('/pages/me/me?from=login')
   })
 
-  it('空页面栈时仍能防抖跳转到登录页', () => {
+  it('debounces expiry navigation without copying sensitive query parameters', () => {
+    getCurrentPagesMock.mockReturnValue([{
+      route: 'pages/me/me',
+      options: { token: 'secret', code: 'private' },
+    } as unknown as ReturnType<typeof getCurrentPages>[number]])
     toLoginPage()
     toLoginPage()
     expect(uni.navigateTo).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(500)
-    expect(uni.navigateTo).toHaveBeenCalledExactlyOnceWith({ url: '/pages/login/index' })
+    toLoginPage.flush()
+    expect(uni.navigateTo).toHaveBeenCalledExactlyOnceWith({
+      url: '/pages/login/index?redirect=%2Fpages%2Fme%2Fme',
+    })
   })
 
-  it('空页面栈时保留 reLaunch 模式和回跳参数', () => {
+  it('does not navigate when the current route has a leading slash and is already login', () => {
+    getCurrentPagesMock.mockReturnValue([{ route: LOGIN_PAGE } as ReturnType<typeof getCurrentPages>[number]])
+    toLoginPage()
+    toLoginPage.flush()
+    expect(uni.navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('supports an empty stack and explicit reLaunch', () => {
     toLoginPage({ mode: 'reLaunch', queryString: '?redirect=%2Fpages%2Fme%2Fme' })
     toLoginPage.flush()
     expect(uni.reLaunch).toHaveBeenCalledExactlyOnceWith({ url: '/pages/login/index?redirect=%2Fpages%2Fme%2Fme' })
-    expect(uni.navigateTo).not.toHaveBeenCalled()
-  })
-
-  it('已经在登录页时不重复跳转', () => {
-    getCurrentPagesMock.mockReturnValue([{ route: 'pages/login/index' } as ReturnType<typeof getCurrentPages>[number]])
-    toLoginPage()
-    vi.advanceTimersByTime(500)
-    expect(uni.navigateTo).not.toHaveBeenCalled()
-    expect(uni.reLaunch).not.toHaveBeenCalled()
   })
 })

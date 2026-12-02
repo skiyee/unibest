@@ -1,6 +1,14 @@
 import { ref } from 'vue'
 import { getEnvBaseUrl } from '@/utils/index'
-import { prepareHttpRequest } from '@/http/interceptor'
+import {
+  extractChooseFileFile,
+  extractChooseImageFile,
+  extractChooseMediaFile,
+  isUploadCancelled,
+  performUpload,
+  toUploadError,
+  UploadError,
+} from '@/utils/uploadShared'
 
 const VITE_UPLOAD_BASEURL = `${getEnvBaseUrl()}/upload`
 
@@ -9,169 +17,128 @@ type TImage = 'png' | 'jpg' | 'jpeg' | 'webp' | '*'
 type TFile = 'doc' | 'docx' | 'ppt' | 'zip' | 'xls' | 'xlsx' | 'txt' | TImage
 
 interface TOptions<T extends TfileType> {
-  formData?: Record<string, any>
+  formData?: Record<string, unknown>
   maxSize?: number
   accept?: T extends 'image' ? TImage[] : TFile[]
   fileType?: T
-  success?: (params: any) => void
-  error?: (err: any) => void
+  success?: (params: unknown) => void
+  error?: (err: Error) => void
+  complete?: () => void
 }
 
-export default function useUpload<T extends TfileType>(options: TOptions<T> = {} as TOptions<T>) {
+export default function useUpload<T extends TfileType>(options: TOptions<T> = {}) {
   const {
     formData = {},
     maxSize = 5 * 1024 * 1024,
-    accept = ['*'],
     fileType = 'image',
     success,
     error: onError,
+    complete,
   } = options
 
   const loading = ref(false)
   const error = ref<Error | null>(null)
-  const data = ref<any>(null)
+  const data = ref<unknown>(null)
 
-  const handleFileChoose = ({ tempFilePath, size }: { tempFilePath: string, size: number }) => {
-    if (size > maxSize) {
-      uni.showToast({
-        title: `文件大小不能超过 ${maxSize / 1024 / 1024}MB`,
-        icon: 'none',
-      })
+  const failSelection = (value: unknown) => {
+    const normalizedError = toUploadError(value, '文件选择失败')
+    if (isUploadCancelled(normalizedError)) {
+      error.value = null
+      complete?.()
+      return
+    }
+    error.value = normalizedError
+    onError?.(normalizedError)
+    complete?.()
+  }
+
+  const handleFileChoose = (file: { path: string, size: number }) => {
+    if (file.size > maxSize) {
+      const sizeError = new UploadError(`文件大小不能超过 ${maxSize / 1024 / 1024}MB`, 'invalid')
+      uni.showToast({ title: sizeError.message, icon: 'none' })
+      error.value = sizeError
+      onError?.(sizeError)
+      complete?.()
       return
     }
 
-    // const fileExtension = file?.tempFiles?.name?.split('.').pop()?.toLowerCase()
-    // const isTypeValid = accept.some((type) => type === '*' || type.toLowerCase() === fileExtension)
-
-    // if (!isTypeValid) {
-    //   uni.showToast({
-    //     title: `仅支持 ${accept.join(', ')} 格式的文件`,
-    //     icon: 'none',
-    //   })
-    //   return
-    // }
-
     loading.value = true
-    uploadFile({
-      tempFilePath,
+    error.value = null
+    data.value = null
+    performUpload({
+      url: VITE_UPLOAD_BASEURL,
+      filePath: file.path,
       formData,
-      onSuccess: (res) => {
-        // 修改这里的解析逻辑，适应不同平台的返回格式
-        let parsedData = res
-        try {
-          // 尝试解析为JSON
-          const jsonData = JSON.parse(res)
-          // 检查是否包含data字段
-          parsedData = jsonData.data || jsonData
-        }
-        catch (e) {
-          // 如果解析失败，使用原始数据
-          console.log('Response is not JSON, using raw data:', res)
-        }
-        data.value = parsedData
-        // console.log('上传成功', res)
-        success?.(parsedData)
+      onSuccess: (response) => {
+        data.value = response
+        success?.(response)
       },
-      onError: (err) => {
-        error.value = err
-        onError?.(err)
+      onError: (uploadError) => {
+        error.value = uploadError
+        onError?.(uploadError)
       },
       onComplete: () => {
         loading.value = false
+        complete?.()
       },
     })
   }
 
   const run = () => {
-    // 微信小程序从基础库 2.21.0 开始， wx.chooseImage 停止维护，请使用 uni.chooseMedia 代替。
-    // 微信小程序在2023年10月17日之后，使用本API需要配置隐私协议
-    const chooseFileOptions = {
-      count: 1,
-      success: (res: any) => {
-        console.log('File selected successfully:', res)
-        // 小程序中res:{errMsg: "chooseImage:ok", tempFiles: [{fileType: "image", size: 48976, tempFilePath: "http://tmp/5iG1WpIxTaJf3ece38692a337dc06df7eb69ecb49c6b.jpeg"}]}
-        // h5中res:{errMsg: "chooseImage:ok", tempFilePaths: "blob:http://localhost:9000/f74ab6b8-a14d-4cb6-a10d-fcf4511a0de5", tempFiles: [File]}
-        // h5的File有以下字段：{name: "girl.jpeg", size: 48976, type: "image/jpeg"}
-        // App中res:{errMsg: "chooseImage:ok", tempFilePaths: "file:///Users/feige/xxx/gallery/1522437259-compressed-IMG_0006.jpg", tempFiles: [File]}
-        // App的File有以下字段：{path: "file:///Users/feige/xxx/gallery/1522437259-compressed-IMG_0006.jpg", size: 48976}
-        let tempFilePath = ''
-        let size = 0
+    error.value = null
+    try {
+      if (fileType === 'image') {
         // #ifdef MP-WEIXIN
-        tempFilePath = res.tempFiles[0].tempFilePath
-        size = res.tempFiles[0].size
+        uni.chooseMedia({
+          count: 1,
+          mediaType: ['image'],
+          success: (result) => {
+            try {
+              handleFileChoose(extractChooseMediaFile(result))
+            }
+            catch (selectionError) {
+              failSelection(selectionError)
+            }
+          },
+          fail: failSelection,
+        })
         // #endif
+
         // #ifndef MP-WEIXIN
-        tempFilePath = res.tempFilePaths[0]
-        size = res.tempFiles[0].size
+        uni.chooseImage({
+          count: 1,
+          success: (result) => {
+            try {
+              handleFileChoose(extractChooseImageFile(result))
+            }
+            catch (selectionError) {
+              failSelection(selectionError)
+            }
+          },
+          fail: failSelection,
+        })
         // #endif
-        handleFileChoose({ tempFilePath, size })
-      },
-      fail: (err: any) => {
-        console.error('File selection failed:', err)
-        error.value = err
-        onError?.(err)
-      },
+      }
+      else {
+        uni.chooseFile({
+          count: 1,
+          type: 'all',
+          success: (result) => {
+            try {
+              handleFileChoose(extractChooseFileFile(result))
+            }
+            catch (selectionError) {
+              failSelection(selectionError)
+            }
+          },
+          fail: failSelection,
+        })
+      }
     }
-
-    if (fileType === 'image') {
-      // #ifdef MP-WEIXIN
-      uni.chooseMedia({
-        ...chooseFileOptions,
-        mediaType: ['image'],
-      })
-      // #endif
-
-      // #ifndef MP-WEIXIN
-      uni.chooseImage(chooseFileOptions)
-      // #endif
-    }
-    else {
-      uni.chooseFile({
-        ...chooseFileOptions,
-        type: 'all',
-      })
+    catch (selectionError) {
+      failSelection(selectionError)
     }
   }
 
   return { loading, error, data, run }
-}
-
-async function uploadFile({
-  tempFilePath,
-  formData,
-  onSuccess,
-  onError,
-  onComplete,
-}: {
-  tempFilePath: string
-  formData: Record<string, any>
-  onSuccess: (data: any) => void
-  onError: (err: any) => void
-  onComplete: () => void
-}) {
-  let requestOptions: Pick<UniApp.RequestOptions, 'url' | 'header' | 'timeout'> = { url: VITE_UPLOAD_BASEURL }
-  // #ifdef VUE3-VAPOR
-  requestOptions = prepareHttpRequest(requestOptions)
-  // #endif
-  const uploadOptions = {
-    ...requestOptions,
-    filePath: tempFilePath,
-    name: 'file',
-    formData,
-    success: (uploadFileRes: UniApp.UploadFileSuccessCallbackResult) => {
-      try {
-        const data = uploadFileRes.data
-        onSuccess(data)
-      }
-      catch (err) {
-        onError(err)
-      }
-    },
-    fail: (err: UniApp.GeneralCallbackResult) => {
-      console.error('Upload failed:', err)
-      onError(err)
-    },
-    complete: onComplete,
-  }
-  uni.uploadFile(uploadOptions)
 }

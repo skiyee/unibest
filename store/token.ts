@@ -9,6 +9,7 @@ import {
   logout as _logout,
   refreshToken as _refreshToken,
   wxLogin as _wxLogin,
+  getUserInfo,
   getWxCode,
 } from '@/api/login'
 import { isDoubleTokenRes, isSingleTokenRes } from '@/api/types/login'
@@ -28,11 +29,29 @@ const tokenInfoState = isDoubleTokenMode
       expiresIn: 0,
     }
 
+const SESSION_CHANGED_MESSAGE = '登录会话已变化'
+
+function getAuthErrorMessage(error: unknown): string {
+  if (error instanceof Error)
+    return error.message
+  if (typeof error === 'string')
+    return error
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string')
+    return error.message
+  return '未知错误'
+}
+
+function logAuthError(message: string, error: unknown) {
+  console.error(`${message}: ${getAuthErrorMessage(error)}`)
+}
+
 export const useTokenStore = defineStore(
   'token',
   () => {
     // 定义用户信息
     const tokenInfo = ref<IAuthLoginRes>({ ...tokenInfoState })
+    // 每次本地会话提交或清除都会递增，用于拒绝过期异步响应。
+    const sessionVersion = ref(0)
 
     // 添加一个时间戳 ref 作为响应式依赖
     const nowTime = ref(Date.now())
@@ -48,24 +67,40 @@ export const useTokenStore = defineStore(
     }
 
     // 设置用户信息
-    const setTokenInfo = (val: IAuthLoginRes) => {
+    const setTokenInfo = (val: unknown) => {
+      const valid = isDoubleTokenMode ? isDoubleTokenRes(val) : isSingleTokenRes(val)
+      if (!valid || (!isSingleTokenRes(val) && !isDoubleTokenRes(val))) {
+        throw new Error('登录凭证格式不正确')
+      }
+      sessionVersion.value += 1
       updateNowTime()
-      tokenInfo.value = val
-
-      // 计算并存储过期时间
       const now = Date.now()
       if (isSingleTokenRes(val)) {
-        // 单token模式
-        const expireTime = now + val.expiresIn * 1000
-        uni.setStorageSync('accessTokenExpireTime', expireTime)
+        tokenInfo.value = { token: val.token, expiresIn: val.expiresIn }
+        uni.setStorageSync('accessTokenExpireTime', now + val.expiresIn * 1000)
+        uni.removeStorageSync('refreshTokenExpireTime')
       }
-      else if (isDoubleTokenRes(val)) {
-        // 双token模式
-        const accessExpireTime = now + val.accessExpiresIn * 1000
-        const refreshExpireTime = now + val.refreshExpiresIn * 1000
-        uni.setStorageSync('accessTokenExpireTime', accessExpireTime)
-        uni.setStorageSync('refreshTokenExpireTime', refreshExpireTime)
+      else {
+        tokenInfo.value = {
+          accessToken: val.accessToken,
+          refreshToken: val.refreshToken,
+          accessExpiresIn: val.accessExpiresIn,
+          refreshExpiresIn: val.refreshExpiresIn,
+        }
+        uni.setStorageSync('accessTokenExpireTime', now + val.accessExpiresIn * 1000)
+        uni.setStorageSync('refreshTokenExpireTime', now + val.refreshExpiresIn * 1000)
       }
+    }
+
+    /** Authentication expiry only clears local state; it must never make a request. */
+    const clearTokenInfo = () => {
+      sessionVersion.value += 1
+      tokenInfo.value = { ...tokenInfoState }
+      updateNowTime()
+      uni.removeStorageSync('accessTokenExpireTime')
+      uni.removeStorageSync('refreshTokenExpireTime')
+      uni.removeStorageSync('token')
+      useUserStore().clearUserInfo()
     }
 
     /**
@@ -79,9 +114,7 @@ export const useTokenStore = defineStore(
       const now = nowTime.value
       const expireTime = uni.getStorageSync('accessTokenExpireTime')
 
-      if (!expireTime)
-        return true
-      return now >= expireTime
+      return typeof expireTime !== 'number' || !Number.isFinite(expireTime) || now >= expireTime
     })
 
     /**
@@ -94,45 +127,50 @@ export const useTokenStore = defineStore(
       const now = nowTime.value
       const refreshExpireTime = uni.getStorageSync('refreshTokenExpireTime')
 
-      if (!refreshExpireTime)
-        return true
-      return now >= refreshExpireTime
+      return typeof refreshExpireTime !== 'number' || !Number.isFinite(refreshExpireTime) || now >= refreshExpireTime
     })
 
-    /**
-     * 登录成功后处理逻辑
-     * @param tokenInfo 登录返回的token信息
-     */
-    async function _postLogin(tokenInfo: IAuthLoginRes) {
+    /** 登录成功后先提交 Token，再按会话代际提交用户信息。 */
+    async function _postLogin(tokenInfo: IAuthLoginRes, expectedVersion: number) {
+      if (expectedVersion !== sessionVersion.value) {
+        throw new Error(SESSION_CHANGED_MESSAGE)
+      }
       setTokenInfo(tokenInfo)
-      const userStore = useUserStore()
-      await userStore.fetchUserInfo()
+      const committedVersion = sessionVersion.value
+      try {
+        const userInfo = await getUserInfo()
+        if (committedVersion !== sessionVersion.value) {
+          throw new Error(SESSION_CHANGED_MESSAGE)
+        }
+        useUserStore().setUserInfo(userInfo)
+        return committedVersion
+      }
+      catch (error) {
+        if (committedVersion === sessionVersion.value) {
+          clearTokenInfo()
+        }
+        throw error
+      }
     }
 
-    /**
-     * 用户登录
-     * 有的时候后端会用一个接口返回token和用户信息，有的时候会分开2个接口，一个获取token，一个获取用户信息
-     * （各有利弊，看业务场景和系统复杂度），这里使用2个接口返回的来模拟
-     * @param loginForm 登录参数
-     * @returns 登录结果
-     */
+    /** 普通登录。 */
     const login = async (loginForm: ILoginForm) => {
+      const requestVersion = sessionVersion.value
       try {
         const res = await _login(loginForm)
-        console.log('普通登录-res: ', res)
-        await _postLogin(res)
-        uni.showToast({
-          title: '登录成功',
-          icon: 'success',
-        })
+        if (requestVersion !== sessionVersion.value) {
+          throw new Error(SESSION_CHANGED_MESSAGE)
+        }
+        const committedVersion = await _postLogin(res, requestVersion)
+        if (committedVersion !== sessionVersion.value) {
+          throw new Error(SESSION_CHANGED_MESSAGE)
+        }
+        uni.showToast({ title: '登录成功', icon: 'success' })
         return res
       }
       catch (error) {
-        console.error('登录失败:', error)
-        uni.showToast({
-          title: '登录失败，请重试',
-          icon: 'error',
-        })
+        logAuthError('登录失败', error)
+        uni.showToast({ title: '登录失败，请重试', icon: 'error' })
         throw error
       }
       finally {
@@ -140,32 +178,28 @@ export const useTokenStore = defineStore(
       }
     }
 
-    /**
-     * 微信登录
-     * 有的时候后端会用一个接口返回token和用户信息，有的时候会分开2个接口，一个获取token，一个获取用户信息
-     * （各有利弊，看业务场景和系统复杂度），这里使用2个接口返回的来模拟
-     * @returns 登录结果
-     */
+    /** 微信登录。 */
     const wxLogin = async () => {
+      const requestVersion = sessionVersion.value
       try {
-        // 获取微信小程序登录的code
         const code = await getWxCode()
-        console.log('微信登录-code: ', code)
+        if (requestVersion !== sessionVersion.value) {
+          throw new Error(SESSION_CHANGED_MESSAGE)
+        }
         const res = await _wxLogin(code)
-        console.log('微信登录-res: ', res)
-        await _postLogin(res)
-        uni.showToast({
-          title: '登录成功',
-          icon: 'success',
-        })
+        if (requestVersion !== sessionVersion.value) {
+          throw new Error(SESSION_CHANGED_MESSAGE)
+        }
+        const committedVersion = await _postLogin(res, requestVersion)
+        if (committedVersion !== sessionVersion.value) {
+          throw new Error(SESSION_CHANGED_MESSAGE)
+        }
+        uni.showToast({ title: '登录成功', icon: 'success' })
         return res
       }
       catch (error) {
-        console.error('微信登录失败:', error)
-        uni.showToast({
-          title: '微信登录失败，请重试',
-          icon: 'error',
-        })
+        logAuthError('微信登录失败', error)
+        uni.showToast({ title: '微信登录失败，请重试', icon: 'error' })
         throw error
       }
       finally {
@@ -173,56 +207,47 @@ export const useTokenStore = defineStore(
       }
     }
 
-    /**
-     * 退出登录 并 删除用户信息
-     */
+    /** 主动退出登录；仅清除发起退出时的同一会话。 */
     const logout = async () => {
+      const requestVersion = sessionVersion.value
       try {
-        // TODO 实现自己的退出登录逻辑
         await _logout()
       }
       catch (error) {
-        console.error('退出登录失败:', error)
+        logAuthError('退出登录失败', error)
       }
       finally {
-        updateNowTime()
-
-        // 无论成功失败，都需要清除本地token信息
-        // 清除存储的过期时间
-        uni.removeStorageSync('accessTokenExpireTime')
-        uni.removeStorageSync('refreshTokenExpireTime')
-        console.log('退出登录-清除用户信息')
-        tokenInfo.value = { ...tokenInfoState }
-        uni.removeStorageSync('token')
-        const userStore = useUserStore()
-        userStore.clearUserInfo()
+        if (requestVersion === sessionVersion.value) {
+          clearTokenInfo()
+        }
       }
     }
 
-    /**
-     * 刷新token
-     * @returns 刷新结果
-     */
+    /** 刷新 Token；旧会话的刷新响应不得覆盖新会话。 */
     const refreshToken = async () => {
       if (!isDoubleTokenMode) {
-        console.error('单token模式不支持刷新token')
         throw new Error('单token模式不支持刷新token')
       }
-
+      const requestVersion = sessionVersion.value
       try {
-        // 安全检查，确保refreshToken存在
+        updateNowTime()
+        if (isRefreshTokenExpired.value) {
+          throw new Error('refreshToken已过期')
+        }
         if (!isDoubleTokenRes(tokenInfo.value) || !tokenInfo.value.refreshToken) {
           throw new Error('无效的refreshToken')
         }
 
         const refreshToken = tokenInfo.value.refreshToken
         const res = await _refreshToken(refreshToken)
-        console.log('刷新token-res: ', res)
+        if (requestVersion !== sessionVersion.value) {
+          throw new Error(SESSION_CHANGED_MESSAGE)
+        }
         setTokenInfo(res)
         return res
       }
       catch (error) {
-        console.error('刷新token失败:', error)
+        logAuthError('刷新token失败', error)
         throw error
       }
       finally {
@@ -270,7 +295,6 @@ export const useTokenStore = defineStore(
      * 建议这样使用tokenStore.updateNowTime().hasLogin
      */
     const hasValidLogin = computed(() => {
-      console.log('hasValidLogin', hasLoginInfo.value, !isTokenExpired.value)
       return hasLoginInfo.value && !isTokenExpired.value
     })
 
@@ -286,7 +310,7 @@ export const useTokenStore = defineStore(
           return getValidToken.value
         }
         catch (error) {
-          console.error('尝试刷新token失败:', error)
+          logAuthError('尝试刷新token失败', error)
           return ''
         }
       }
@@ -298,23 +322,26 @@ export const useTokenStore = defineStore(
       login,
       wxLogin,
       logout,
+      clearTokenInfo,
 
       // 认证状态判断（最常用的）
       hasLogin: hasValidLogin,
 
       // 内部系统使用的方法
       refreshToken,
+      isRefreshTokenExpired,
       tryGetValidToken,
       validToken: getValidToken,
 
       // 调试或特殊场景可能需要直接访问的信息
       tokenInfo,
+      sessionVersion,
       setTokenInfo,
       updateNowTime,
     }
   },
   {
     // 添加持久化配置，确保刷新页面后token信息不丢失
-    persist: true,
+    persist: { paths: ['tokenInfo'] },
   },
 )

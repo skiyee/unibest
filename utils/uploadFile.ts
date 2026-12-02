@@ -1,37 +1,33 @@
-/**
- * 文件上传钩子函数使用示例
- * @example
- * const { loading, error, data, progress, run } = useUpload<IUploadResult>(
- *   uploadUrl,
- *   {},
- *   {
- *     maxSize: 5, // 最大5MB
- *     sourceType: ['album'], // 仅支持从相册选择
- *     onProgress: (p) => console.log(`上传进度：${p}%`),
- *     onSuccess: (res) => console.log('上传成功', res),
- *     onError: (err) => console.error('上传失败', err),
- *   },
- * )
- */
+import { ref } from 'vue'
+import {
+  extractChooseImageFile,
+  extractChooseMediaFile,
+  isUploadCancelled,
+  performUpload,
+  readLocalFileSize,
+  toUploadError,
+  UploadError,
+} from '@/utils/uploadShared'
 
-import { prepareHttpRequest } from '@/http/interceptor'
-
-/**
- * 上传文件的URL配置
- */
+/** 上传文件的 URL 配置。 */
 export const uploadFileUrl = {
-  /** 用户头像上传地址 */
   USER_AVATAR: `${import.meta.env.VITE_SERVER_BASEURL}/user/avatar`,
 }
 
-/**
- * 通用文件上传函数（支持直接传入文件路径）
- * @param url 上传地址
- * @param filePath 本地文件路径
- * @param formData 额外表单数据
- * @param options 上传选项
- */
-export function useFileUpload<T = string>(url: string, filePath: string, formData: Record<string, any> = {}, options: Omit<UploadOptions, 'sourceType' | 'sizeType' | 'count'> = {}) {
+export interface UploadOptions<T = unknown> {
+  count?: number
+  sizeType?: Array<'original' | 'compressed'>
+  sourceType?: Array<'album' | 'camera'>
+  /** 最大文件大小，单位 MB。 */
+  maxSize?: number
+  onProgress?: (progress: number) => void
+  onSuccess?: (res: T) => void
+  onError?: (err: Error) => void
+  onComplete?: () => void
+}
+
+/** 直接传入文件路径的便捷上传。 */
+export function useFileUpload<T = string>(url: string, filePath: string, formData: Record<string, unknown> = {}, options: Omit<UploadOptions<T>, 'sourceType' | 'sizeType' | 'count'> = {}) {
   return useUpload<T>(
     url,
     formData,
@@ -44,293 +40,135 @@ export function useFileUpload<T = string>(url: string, filePath: string, formDat
   )
 }
 
-export interface UploadOptions {
-  /** 最大可选择的图片数量，默认为1 */
-  count?: number
-  /** 所选的图片的尺寸，original-原图，compressed-压缩图 */
-  sizeType?: Array<'original' | 'compressed'>
-  /** 选择图片的来源，album-相册，camera-相机 */
-  sourceType?: Array<'album' | 'camera'>
-  /** 文件大小限制，单位：MB */
-  maxSize?: number //
-  /** 上传进度回调函数 */
-  onProgress?: (progress: number) => void
-  /** 上传成功回调函数 */
-  onSuccess?: (res: Record<string, any>) => void
-  /** 上传失败回调函数 */
-  onError?: (err: Error | UniApp.GeneralCallbackResult) => void
-  /** 上传完成回调函数（无论成功失败） */
-  onComplete?: () => void
-}
-
-/**
- * 文件上传钩子函数
- * @template T 上传成功后返回的数据类型
- * @param url 上传地址
- * @param formData 额外的表单数据
- * @param options 上传选项
- * @returns 上传状态和控制对象
- */
-export function useUpload<T = string>(url: string, formData: Record<string, any> = {}, options: UploadOptions = {},
-  /** 直接传入文件路径，跳过选择器 */
+export function useUpload<T = string>(url: string, formData: Record<string, unknown> = {}, options: UploadOptions<T> = {},
+  /** 直接传入文件路径，跳过选择器。 */
   directFilePath?: string) {
-  /** 上传中状态 */
   const loading = ref(false)
-  /** 上传错误状态 */
   const error = ref(false)
-  /** 上传成功后的响应数据 */
   const data = ref<T>()
-  /** 上传进度（0-100） */
   const progress = ref(0)
 
-  /** 解构上传选项，设置默认值 */
   const {
-    /** 最大可选择的图片数量 */
     count = 1,
-    /** 所选的图片的尺寸 */
     sizeType = ['original', 'compressed'],
-    /** 选择图片的来源 */
     sourceType = ['album', 'camera'],
-    /** 文件大小限制（MB） */
     maxSize = 10,
-    /** 进度回调 */
     onProgress,
-    /** 成功回调 */
     onSuccess,
-    /** 失败回调 */
     onError,
-    /** 完成回调 */
     onComplete,
   } = options
 
-  /**
-   * 检查文件大小是否超过限制
-   * @param size 文件大小（字节）
-   * @returns 是否通过检查
-   */
-  const checkFileSize = (size: number) => {
-    const sizeInMB = size / 1024 / 1024
-    if (sizeInMB > maxSize) {
-      uni.showToast({
-        title: `文件大小不能超过${maxSize}MB`,
-        icon: 'none',
-      })
-      return false
+  const finishWithError = (value: unknown, fallback: string) => {
+    const normalizedError = toUploadError(value, fallback)
+    const cancelled = isUploadCancelled(normalizedError)
+    error.value = !cancelled
+    loading.value = false
+    if (!cancelled) {
+      onError?.(normalizedError)
     }
-    return true
-  }
-  /**
-   * 触发文件选择和上传
-   * 根据平台使用不同的选择器：
-   * - 微信小程序使用 chooseMedia
-   * - 其他平台使用 chooseImage
-   */
-  const run = () => {
-    if (directFilePath) {
-      // 直接使用传入的文件路径
-      loading.value = true
-      progress.value = 0
-      uploadFile<T>({
-        url,
-        tempFilePath: directFilePath,
-        formData,
-        data,
-        error,
-        loading,
-        progress,
-        onProgress,
-        onSuccess,
-        onError,
-        onComplete,
-      })
-      return
-    }
-
-    // #ifdef MP-WEIXIN
-    // 微信小程序环境下使用 chooseMedia API
-    uni.chooseMedia({
-      count,
-      mediaType: ['image'], // 仅支持图片类型
-      sourceType,
-      success: (res) => {
-        const file = res.tempFiles[0]
-        // 检查文件大小是否符合限制
-        if (!checkFileSize(file.size))
-          return
-
-        // 开始上传
-        loading.value = true
-        progress.value = 0
-        uploadFile<T>({
-          url,
-          tempFilePath: file.tempFilePath,
-          formData,
-          data,
-          error,
-          loading,
-          progress,
-          onProgress,
-          onSuccess,
-          onError,
-          onComplete,
-        })
-      },
-      fail: (err) => {
-        console.error('选择媒体文件失败:', err)
-        error.value = true
-        onError?.(err)
-      },
-    })
-    // #endif
-
-    // #ifndef MP-WEIXIN
-    // 非微信小程序环境下使用 chooseImage API
-    uni.chooseImage({
-      count,
-      sizeType,
-      sourceType,
-      success: (res) => {
-        console.log('选择图片成功:', res)
-
-        // 开始上传
-        loading.value = true
-        progress.value = 0
-        uploadFile<T>({
-          url,
-          tempFilePath: res.tempFilePaths[0],
-          formData,
-          data,
-          error,
-          loading,
-          progress,
-          onProgress,
-          onSuccess,
-          onError,
-          onComplete,
-        })
-      },
-      fail: (err) => {
-        console.error('选择图片失败:', err)
-        error.value = true
-        onError?.(err)
-      },
-    })
-    // #endif
+    onComplete?.()
   }
 
-  return { loading, error, data, progress, run }
-}
+  const isValidSize = (size: number) => {
+    if (size <= maxSize * 1024 * 1024) {
+      return true
+    }
+    uni.showToast({ title: `文件大小不能超过${maxSize}MB`, icon: 'none' })
+    return false
+  }
 
-/**
- * 文件上传选项接口
- * @template T 上传成功后返回的数据类型
- */
-interface UploadFileOptions<T> {
-  /** 上传地址 */
-  url: string
-  /** 临时文件路径 */
-  tempFilePath: string
-  /** 额外的表单数据 */
-  formData: Record<string, any>
-  /** 上传成功后的响应数据 */
-  data: Ref<T | undefined>
-  /** 上传错误状态 */
-  error: Ref<boolean>
-  /** 上传中状态 */
-  loading: Ref<boolean>
-  /** 上传进度（0-100） */
-  progress: Ref<number>
-  /** 上传进度回调 */
-  onProgress?: (progress: number) => void
-  /** 上传成功回调 */
-  onSuccess?: (res: Record<string, any>) => void
-  /** 上传失败回调 */
-  onError?: (err: Error | UniApp.GeneralCallbackResult) => void
-  /** 上传完成回调 */
-  onComplete?: () => void
-}
-
-/**
- * 执行文件上传
- * @template T 上传成功后返回的数据类型
- * @param options 上传选项
- */
-function uploadFile<T>({
-  url,
-  tempFilePath,
-  formData,
-  data,
-  error,
-  loading,
-  progress,
-  onProgress,
-  onSuccess,
-  onError,
-  onComplete,
-}: UploadFileOptions<T>) {
-  try {
-    // 创建上传任务
-    const uploadOptions = {
+  const startUpload = (filePath: string) => {
+    loading.value = true
+    error.value = false
+    data.value = undefined
+    progress.value = 0
+    performUpload({
       url,
-      filePath: tempFilePath,
-      name: 'file', // 文件对应的 key
+      filePath,
       formData,
-      header: {
-        // H5环境下不需要手动设置Content-Type，让浏览器自动处理multipart格式
-        // #ifndef H5
-        'Content-Type': 'multipart/form-data',
-        // #endif
+      onSuccess: (response) => {
+        data.value = response as T
+        onSuccess?.(response as T)
       },
-    }
-    // Vapor Android/iOS do not support request interceptors; apply the same
-    // URL and authorization handling at the upload boundary.
-    let interceptedUploadOptions = uploadOptions
-    // #ifdef VUE3-VAPOR
-    interceptedUploadOptions = prepareHttpRequest(uploadOptions)
-    // #endif
-    const uploadTask = uni.uploadFile({
-      ...interceptedUploadOptions,
-      // 确保文件名称合法
-      success: (uploadFileRes) => {
-        console.log('上传文件成功:', uploadFileRes)
-        try {
-          // 解析响应数据
-          const { data: _data } = JSON.parse(uploadFileRes.data)
-          // 上传成功
-          data.value = _data as T
-          onSuccess?.(_data)
-        }
-        catch (err) {
-          // 响应解析错误
-          console.error('解析上传响应失败:', err)
-          error.value = true
-          onError?.(new Error('上传响应解析失败'))
-        }
-      },
-      fail: (err) => {
-        // 上传请求失败
-        console.error('上传文件失败:', err)
+      onError: (uploadError) => {
         error.value = true
-        onError?.(err)
+        onError?.(uploadError)
       },
-      complete: () => {
-        // 无论成功失败都执行
+      onComplete: () => {
         loading.value = false
         onComplete?.()
       },
+      onProgress: (value) => {
+        progress.value = value
+        onProgress?.(value)
+      },
     })
+  }
 
-    // 监听上传进度
-    uploadTask.onProgressUpdate((res) => {
-      progress.value = res.progress
-      onProgress?.(res.progress)
-    })
+  const handleSelectedFile = (file: { path: string, size: number }) => {
+    if (!isValidSize(file.size)) {
+      finishWithError(new UploadError(`文件大小不能超过${maxSize}MB`, 'invalid'), '文件大小校验失败')
+      return
+    }
+    startUpload(file.path)
   }
-  catch (err) {
-    // 创建上传任务失败
-    console.error('创建上传任务失败:', err)
-    error.value = true
-    loading.value = false
-    onError?.(new Error('创建上传任务失败'))
+
+  const run = async () => {
+    error.value = false
+    if (directFilePath) {
+      loading.value = true
+      data.value = undefined
+      progress.value = 0
+      try {
+        const size = await readLocalFileSize(directFilePath)
+        handleSelectedFile({ path: directFilePath, size })
+      }
+      catch (fileError) {
+        finishWithError(fileError, '读取文件大小失败')
+      }
+      return
+    }
+
+    try {
+      // #ifdef MP-WEIXIN
+      uni.chooseMedia({
+        count,
+        mediaType: ['image'],
+        sourceType,
+        success: (result) => {
+          try {
+            handleSelectedFile(extractChooseMediaFile(result))
+          }
+          catch (selectionError) {
+            finishWithError(selectionError, '文件选择失败')
+          }
+        },
+        fail: selectionError => finishWithError(selectionError, '文件选择失败'),
+      })
+      // #endif
+
+      // #ifndef MP-WEIXIN
+      uni.chooseImage({
+        count,
+        sizeType,
+        sourceType,
+        success: (result) => {
+          try {
+            handleSelectedFile(extractChooseImageFile(result))
+          }
+          catch (selectionError) {
+            finishWithError(selectionError, '文件选择失败')
+          }
+        },
+        fail: selectionError => finishWithError(selectionError, '文件选择失败'),
+      })
+      // #endif
+    }
+    catch (selectionError) {
+      finishWithError(selectionError, '文件选择失败')
+    }
   }
+
+  return { loading, error, data, progress, run }
 }

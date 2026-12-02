@@ -1,34 +1,26 @@
-# 性能与分包规范
+# 性能与样式规范
 
-## 1. 分包(微信主包 2M 硬限制)
+## 验证边界
 
-- 分包目录放 `src/pages/` 之外,注册到 `vite.config.ts` 的 `UniPages({ subPackages })`
-- 低频/独立业务(如 demo、设置二级页)优先进分包
-- bundle-optimizer 已启用(仅微信端):支持模块异步跨包调用、组件异步跨包引用,分包间复用代码不需要复制
-- 判断该不该分包:页面是否首屏必需?不是 → 分包
+HBuilderX 开发编译含日志、sourcemap 和未压缩代码，不能用它证明正式包性能。Android Vapor 性能测试需要 release 正式包；当前适配验证不执行正式打包，也不宣称性能提升。
 
-## 2. 构建内置优化(不要重复做)
+Web/Android compile-only 命令只做编译验证，不代表端到端启动、布局或性能验收。
 
-| 优化 | 状态 | 说明 |
-|------|------|------|
-| console/debugger 移除 | `VITE_DELETE_CONSOLE=true` | 提交前不用手工删 console |
-| sourcemap | 关闭 | 需要时改 vite.config.ts,勿长期开 |
-| minify | esbuild | dev 不压缩、prod 压缩 |
-| build target | es6 | 兼容低版本 WebView |
+## 原生样式
 
-## 3. 包体积日常检查
+[uno.config.ts](../uno.config.ts) 和源样式是事实源，执行 `pnpm vapor:prepare` 生成 [vapor-native.css](../style/vapor-native.css)。不要手改生成物。
 
-```bash
-pnpm build:h5   # H5 生产构建自动打开 visualizer 分析
-# 产物:node_modules/.cache/visualizer/stats.html
-```
+- UI 优先使用基础 UnoCSS 原子类，原生文本用 `text`，布局显式 flex。
+- 原生生成支持静态类、字面动态类与 safelist；计算式类名需要显式 safelist 和目标端检查。
+- 原生不生成 icon preset 的 CSS，prepare 会明确提示；当前 tabbar 使用本地图片。不要把 Web icon safelist 当作原生兼容保证。
+- variant `@apply` 不可直接 flatten，prepare 会拒绝；在模板中使用对应 utility 或编写明确平台样式。
+- 浏览器 `:root` 会移除，`rem` 转换为 `px`，其他浏览器 CSS 不会自动变成原生兼容 CSS。
+- 首页已去掉产生原生 `text-indent` 警告的 utility。以后新增不支持样式时，应记录警告并从事实源修复。
 
-小程序端看微信开发者工具的「代码依赖分析」。
+## 分包与依赖
 
-## 4. 编码侧规则
+分包以 [pages.config.ts](../pages.config.ts) 为准；此分支没有启用 legacy bundle optimizer。小程序包体积和分包运行尚未验收。
 
-- 静态图片:大图优先网络地址或压缩后放 `src/static`;SVG 图标走 `src/static/my-icons/`(i-my-icons-*)
-- UnoCSS `safelist` 只加**动态拼接类名**,每加一项全量注入,能不用则不用
-- 列表页一律 z-paging(虚拟分页),不手写 onReachBottom 加载
-- auto-import(`src/hooks`)按名导入即用;注意 eslint 已关闭 no-unused-vars,未使用导入无守卫,删改代码时自查
-- 新增第三方依赖前看体积:小程序端无 tree-shake 保障的库(如全量 UI 库)优先按需引入
+旧 `z-paging`、图表、UI 库和 CLI feature 不能默认认为适配 Vapor。新增依赖或集成组件前检查实际目标端支持，再编译和真机验收。
+
+不要运行 `pnpm build:h5` 只为查看包体积，它在此分支是正式发布命令。

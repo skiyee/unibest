@@ -1,48 +1,43 @@
 # 新页面 / 新组件 SOP
 
-## 1. 新建页面(3 步)
+## 页面
 
-1. **建文件**:`src/pages/模块名/页面名.vue`(约定式路由,文件路径即路由,**无需注册**)
-2. **写 `definePage` 宏,放在 script 最上面**:
+1. 在根 `pages/<module>/<name>.uvue` 创建页面，采用 `<script setup lang="ts">`、`<template>`、`<style>` 顺序。
+2. 保留静态 `definePage({ style: { navigationBarTitleText: '标题' } })` 元数据；动态元数据会被 prepare 拒绝。
+3. 执行 `pnpm vapor:prepare`，再跑类型检查与目标端编译。类型检查本身不生成路由声明。
 
-```vue
-<script setup lang="ts">
-definePage({
-  style: { navigationBarTitleText: '页面标题' },
-})
-</script>
+页面私有组件放 `components/` 或 `sections/` 子目录，扫描时不作为页面。路由工具读取 `UniPage.route/options`，不依赖 `$page.fullPath`。
+
+## 组件与布局
+
+组件放根 [components](../components/)，使用 `.uvue`。在使用处显式导入并渲染，布局和 tabbar 同理。当前没有挂载自动 layout/组件插件，不能照搬 legacy easycom 或直接使用 `z-paging` 的示例。
+
+## 分包
+
+分包目录放主 `pages` 外，例如 `pages-sub/`。在 [pages.config.ts](../pages.config.ts) 的 `subPackages` 配置根路径；prepare 会扫描 `.uvue`，保留显式页面顺序与元数据。缺失页面、重复 root 或重复路由会失败。不要只改 Vite 插件，也不要手改生成的 [pages.json](../pages.json)。
+
+## tabbar
+
+修改 [tabbar/config.ts](../tabbar/config.ts)，并确认页面已存在。新增本地图片须有正常和选中两种状态，prepare 校验图片路径。Vapor 原生不生成 UnoCSS icon utility，必须使用已验证的原生图片/iconfont。
+
+角色只能控制入口与导航，不替代后端权限。页面显式渲染 [tabbar](../tabbar/index.uvue)，不要假定自动包装。
+
+## hooks 与样式
+
+组合式函数放根 [hooks](../hooks/)；auto-import 配置会生成声明，也可以显式导入。静态/字面动态 UnoCSS 类会被原生提取，计算式类名加入 safelist；Web icon safelist 不代表原生图标可用。
+
+源样式的 `@apply` 仅支持可直接展开的基础 utility；带媒体查询、伪类或其他 variant 的输出会被拒绝，不能压平成无条件样式。
+
+## 验证
+
+```sh
+pnpm vapor:prepare
+pnpm type-check
+pnpm test:run
+pnpm exec eslint <changed-files>
+pnpm vapor:check:web
+pnpm vapor:check:android
+git diff --check
 ```
 
-3. **跑 `pnpm type-check`**:重新生成 `src/types/uni-pages.d.ts`,路由类型才可用
-
-注意:
-- 页面私有组件放同目录 `components/` 子目录(构建时已排除,**不会被识别成页面**)
-- 需要登录态的页面按项目现有登录拦截方式处理,不自行在页面内写 token 判断
-
-## 2. 新建全局组件(1 步)
-
-放 `src/components/fg-组件名/fg-组件名.vue`,easycom 规则 `^fg-(.*)` 自动注册,任何页面直接 `<fg-组件名 />`,**无需 import**。
-
-- z-paging 同理:`<z-paging>` 直接用
-- 其他第三方库组件按各自 easycom 规则
-
-## 3. 新建分包页面(2 步)
-
-1. 分包目录放 `src/pages/` **之外**(如 `src/pages-sub/xxx`),内建页面文件
-2. 在 `vite.config.ts` 的 `UniPages({ subPackages: [...] })` 数组加目录路径
-
-## 4. 新增 tabbar 项(1 步)
-
-只改 `src/tabbar/config.ts`(唯一配置源),pages.json 的 tabBar 段自动生成。图标等资源同步放约定目录。
-
-## 5. 新增组合式函数(1 步)
-
-放 `src/hooks/`,auto-import 已配置 `dirs: ['src/hooks']`,页面内**直接调用,无需 import**。
-
-## 6. 验证清单(新建任何东西后)
-
-```bash
-pnpm type-check   # 路由/组件类型生成且零错误
-pnpm lint         # 格式合规
-pnpm dev:mp       # 目标平台真机/模拟器跑一遍
-```
+再执行目标设备上的交互和视觉验收。小程序、iOS、HarmonyOS 不在当前已验范围；本分支没有 `dev:mp` 命令。正式发布与打包须用户明确授权。
