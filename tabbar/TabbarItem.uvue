@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WdIcon from '@wot-ui/x/components/wd-icon/wd-icon.vue'
 import type { CustomTabBarItem } from './types'
 import { tabbarStore } from './store'
 
@@ -40,11 +41,7 @@ function getVaporIconByIndex(index: number, item: CustomTabBarItem) {
 <template>
   <view class="flex flex-col items-center justify-center">
     <template v-if="item.iconType === 'uiLib'">
-      <!-- TODO: 以下内容请根据选择的UI库自行替换 -->
-      <!-- 如：<wd-icon name="home" /> (https://wot-design-uni.cn/component/icon.html) -->
-      <!-- 如：<uv-icon name="home" /> (https://www.uvui.cn/components/icon.html) -->
-      <!-- 如：<sar-icon name="image" /> (https://sard.wzt.zone/sard-uniapp-docs/components/icon)(sar没有home图标^_^) -->
-      <!-- <wd-icon :name="item.icon" size="20" /> -->
+      <WdIcon :name="item.icon" :size="isBulge ? 80 : 20" :color="color" />
     </template>
     <template v-if="item.iconType === 'unocss' || item.iconType === 'iconfont'">
       <!-- #ifdef VUE3-VAPOR -->

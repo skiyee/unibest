@@ -12,6 +12,8 @@
 
 组件放根 [components](../components/)，使用 `.uvue`。在使用处显式导入并渲染，布局和 tabbar 同理。当前没有挂载自动 layout/组件插件，不能照搬 legacy easycom 或直接使用 `z-paging` 的示例。
 
+Wot UI X 组件从 `@wot-ui/x/components/wd-*/wd-*.vue` 独立导入，easycom 白名单在 [wot.config.ts](../wot.config.ts)；不要改回 `^wd-(.*)` 通配。页面用 [fg-page.uvue](../components/fg-page/fg-page.uvue) 包住以便 Toast/Dialog/Notify 和 RootPortal 工作。
+
 ## 分包
 
 分包目录放主 `pages` 外，例如 `pages-sub/`。在 [pages.config.ts](../pages.config.ts) 的 `subPackages` 配置根路径；prepare 会扫描 `.uvue`，保留显式页面顺序与元数据。缺失页面、重复 root 或重复路由会失败。不要只改 Vite 插件，也不要手改生成的 [pages.json](../pages.json)。

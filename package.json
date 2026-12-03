@@ -59,7 +59,7 @@
     "build:h5": "node ./scripts/run-vapor.mjs build:web",
     "build:app": "node ./scripts/run-vapor.mjs build:android",
     "build:app-android": "node ./scripts/run-vapor.mjs build:android",
-    "test:toolchain": "node --test scripts/vapor-project-helpers.test.mjs scripts/vapor-toolchain.test.mjs"
+    "test:toolchain": "node --test scripts/vapor-project-helpers.test.mjs scripts/vapor-toolchain.test.mjs scripts/wot-component-inventory.test.mjs"
   },
   "dependencies": {
     "@alova/adapter-uniapp": "^2.0.14",
@@ -81,6 +81,7 @@
     "@dcloudio/uni-mp-weixin": "3.0.0-4070620250821001",
     "@dcloudio/uni-mp-xhs": "3.0.0-4070620250821001",
     "@dcloudio/uni-quickapp-webview": "3.0.0-4070620250821001",
+    "@wot-ui/x": "2.5.1",
     "abortcontroller-polyfill": "^1.7.8",
     "alova": "^3.3.3",
     "dayjs": "1.11.10",
@@ -137,7 +138,7 @@
     "postcss-html": "^1.8.0",
     "postcss-scss": "^4.0.9",
     "rollup-plugin-visualizer": "^6.0.3",
-    "sass": "1.77.8",
+    "sass": "1.108.2",
     "std-env": "^3.9.0",
     "typescript": "~5.8.0",
     "unocss": "66.0.0",
@@ -151,6 +152,9 @@
   "pnpm": {
     "overrides": {
       "unconfig": "7.3.2"
+    },
+    "patchedDependencies": {
+      "@wot-ui/x@2.5.1": "patches/@wot-ui__x@2.5.1.patch"
     }
   },
   "overrides": {

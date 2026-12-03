@@ -2,6 +2,7 @@ import type { Preset } from 'unocss'
 import { fileURLToPath } from 'node:url'
 import { icons as carbonIcons } from '@iconify-json/carbon'
 import { FileSystemIconLoader } from '@iconify/utils/lib/loader/node-loaders'
+import { WOT_PRIMARY_COLOR } from './theme'
 
 // https://www.npmjs.com/package/@uni-helper/unocss-preset-uni
 import { presetUni } from '@uni-helper/unocss-preset-uni'
@@ -98,7 +99,7 @@ export default defineConfig({
   theme: {
     colors: {
       /** 主题色，用法如: text-primary */
-      primary: 'var(--wot-color-theme,#0957DE)',
+      primary: WOT_PRIMARY_COLOR,
       brand: '#d14328',
       badge: '#f56c6c',
     },

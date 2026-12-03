@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import FgPage from '@/components/fg-page/fg-page.uvue'
+import { useWotPage } from '@/hooks/useWotPage'
 import FgTabbar from '@/tabbar/index.uvue'
 import { isPageTabbar } from '@/tabbar/store'
 
@@ -32,45 +34,50 @@ console.log('index/index 首页打印了')
 onLoad(() => {
   console.log('测试 uni API 自动引入: onLoad')
 })
+const { targetId } = useWotPage()
 </script>
 
 <template>
-  <view class="bg-white px-4 pt-safe">
-    <view class="mt-10 flex flex-row justify-center">
-      <image src="/static/logo.svg" class="h-28 w-28" />
-    </view>
-    <view class="mt-4 flex flex-row justify-center">
-      <text class="text-center text-4xl text-brand">
-        unibest
-      </text>
-    </view>
-    <view class="mb-8 mt-2 flex flex-row justify-center">
-      <text class="text-center text-2xl">
-        最好用的 uniapp 开发模板
-      </text>
-    </view>
+  <view :id="targetId" class="wot-page">
+    <FgPage>
+      <view class="bg-white px-4 pt-safe">
+        <view class="mt-10 flex flex-row justify-center">
+          <image src="/static/logo.svg" class="h-28 w-28" />
+        </view>
+        <view class="mt-4 flex flex-row justify-center">
+          <text class="text-center text-4xl text-brand">
+            unibest
+          </text>
+        </view>
+        <view class="mb-8 mt-2 flex flex-row justify-center">
+          <text class="text-center text-2xl">
+            最好用的 uniapp 开发模板
+          </text>
+        </view>
 
-    <view class="m-auto mb-2 max-w-100">
-      <text class="text-justify text-4">
-        {{ description }}
-      </text>
-    </view>
-    <view class="mt-4 flex flex-row justify-center">
-      <text class="text-center">
-        作者：
-      </text>
-      <text class="text-center text-green-500">
-        菲鸽
-      </text>
-    </view>
-    <view class="mt-4 flex flex-row justify-center">
-      <text class="text-center">
-        官网地址：
-      </text>
-      <text class="text-center text-green-500">
-        https://unibest.tech
-      </text>
-    </view>
+        <view class="m-auto mb-2 max-w-100">
+          <text class="text-justify text-4">
+            {{ description }}
+          </text>
+        </view>
+        <view class="mt-4 flex flex-row justify-center">
+          <text class="text-center">
+            作者：
+          </text>
+          <text class="text-center text-green-500">
+            菲鸽
+          </text>
+        </view>
+        <view class="mt-4 flex flex-row justify-center">
+          <text class="text-center">
+            官网地址：
+          </text>
+          <text class="text-center text-green-500">
+            https://unibest.tech
+          </text>
+        </view>
+      </view>
+      <FgTabbar v-if="isPageTabbar('/pages/index/index')" />
+    </FgPage>
   </view>
-  <FgTabbar v-if="isPageTabbar('/pages/index/index')" />
 </template>

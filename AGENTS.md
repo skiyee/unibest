@@ -5,7 +5,7 @@
 当前 `feat/vapor-mode` 在原工程根目录直接适配 uni-app x Vapor。仓库根目录就是 HBuilderX 工程；不要生成、恢复或维护 `.vapor-project` 子工程，也不要把源码复制到另一个工程。
 
 - 实际编译链：HBuilderX **5.34** bundled `uniapp-cli-vite`
-- 依赖：未为 Vapor 适配新增依赖
+- 依赖：新增 Wot UI X `@wot-ui/x@2.5.1`（面向 uni-app x Vapor 的组件库）；其余依赖未为 Vapor 适配新增。`patches/@wot-ui__x@2.5.1.patch` 仅为其源码补 `// @ts-nocheck` 以隔离 vue-tsc 的上游类型噪声，不改变运行时
 - 根入口：`App.uvue`、`main.ts`
 - 页面/组件维护源：根工程 `.uvue` 文件
 - 配置事实源：`pages.config.ts`、`manifest.config.ts`、UnoCSS 配置、页面 `definePage` 和显式 tabbar 配置
@@ -17,8 +17,9 @@
 2. `@uni-ku/root` 自动布局包装、组件自动注册没有挂入当前 Vite 配置；组件、布局和 tabbar 必须显式导入/渲染。
 3. `manifest.config.ts` 的 Web 路由使用 `web.router`，不要将路由留在会被 `web` 对象覆盖的 legacy `h5.router`。
 4. Web/Android 编译成功不等于真机、视觉、认证、正式发布或打包成功。
-5. mini-program、iOS、HarmonyOS 尚未验收；原生 CSS 可能出现 `text-indent` 警告。
-6. 当前验证计数尚未完成时，文档只能写 Pending，不能套用旧 `.vapor-project` 方案的历史结果。
+5. mini-program、iOS、HarmonyOS 尚未验收；原生 CSS 可能出现 `text-indent`、`gap` 警告。
+6. Wot 组件使用独立 `.vue` 显式导入；easycom 只用 `wot.config.ts` 的 102 个公开组件精确映射，不要改回 `^wd-(.*)` 通配（会误匹配内部 `wd-key`）。
+7. 当前验证计数尚未完成时，文档只能写 Pending，不能套用旧 `.vapor-project` 方案的历史结果。
 
 ## 工程规范（Hermes）
 

@@ -26,7 +26,8 @@
 | 直接路径上传 | APP/小程序通过 FileSystemManager 获取大小；H5 读取 Blob 大小，不可读取时失败，不跳过限额 |
 | 组件与 layout | 当前不启用自动 layout 包装或组件自动注册，显式导入并渲染 |
 | 原生图标 | 不生成 UnoCSS icon utility；prepare 明确提示，tabbar 使用本地图片 fallback |
-| 原生样式 | 静态类和字面动态类、safelist、`rem` 转换；不支持的 variant `@apply` 会拒绝生成 |
+| 原生样式 | 静态类和字面动态类、safelist、`rem` 转换；不支持的 variant `@apply` 会拒绝生成；原生 CSS 不支持 flex `gap`、`min-height: 100%`、`display: block` |
+| Wot UI X | `@wot-ui/x@2.5.1` 组件独立 `.vue` 显式导入；easycom 用 `wot.config.ts` 的精确清单；Android 编译会忽略画廊的 `gap-2`/`gap-4` 间距 |
 | Android 系统 | 最低 API 23（Android 6），目标 API 36；最终打包和插件兼容性尚需单独验收 |
 
 ## 多环境请求地址

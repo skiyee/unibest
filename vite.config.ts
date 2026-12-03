@@ -64,6 +64,11 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
+    css: {
+      preprocessorOptions: {
+        scss: { api: 'modern-compiler' },
+      },
+    },
     define: { __VITE_APP_PROXY__: JSON.stringify(env.VITE_APP_PROXY_ENABLE === 'true') },
     resolve: {
       alias: { '@': root, '@img': path.join(root, 'static/images') },

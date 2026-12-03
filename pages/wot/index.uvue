@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdButton from '@wot-ui/x/components/wd-button/wd-button.vue'
+import FgPage from '@/components/fg-page/fg-page.uvue'
+import { useWotPage } from '@/hooks/useWotPage'
+import WotVisualSection from './sections/visual.uvue'
+import WotFormsSection from './sections/forms.uvue'
+import WotNavigationSection from './sections/navigation.uvue'
+import WotSelectionSection from './sections/selection.uvue'
+import WotOverlaysSection from './sections/overlays.uvue'
+
+definePage({ style: { navigationBarTitleText: 'Wot UI X 组件示例' } })
+
+type SectionId = 'visual' | 'forms' | 'navigation' | 'selection' | 'overlays'
+interface SectionGroup { id: SectionId, title: string }
+
+const { targetId, locked } = useWotPage()
+const activeSection = ref<SectionId>('visual')
+const groups: SectionGroup[] = [
+  { id: 'visual', title: '基础展示' },
+  { id: 'forms', title: '表单输入' },
+  { id: 'navigation', title: '导航与布局' },
+  { id: 'selection', title: '选择器' },
+  { id: 'overlays', title: '弹层与反馈' },
+]
+</script>
+
+<template>
+  <view :id="targetId" class="wot-page">
+    <FgPage>
+      <view class="flex flex-col gap-4 p-4">
+        <text class="text-lg font-bold">Wot UI X 2.5.1 · 102 个公开组件</text>
+        <text>所有示例为本地受控交互；弹层默认关闭，不自动请求网络、申请权限或播放媒体。</text>
+        <text>{{ locked ? '页面滚动已锁定' : '页面滚动可用' }}</text>
+        <view class="flex flex-row flex-wrap gap-2">
+          <WdButton
+            v-for="group in groups"
+            :key="group.id"
+            size="small"
+            :variant="activeSection === group.id ? 'base' : 'plain'"
+            @click="activeSection = group.id"
+          >
+            {{ group.title }}
+          </WdButton>
+        </view>
+        <WotVisualSection v-if="activeSection === 'visual'" />
+        <WotFormsSection v-else-if="activeSection === 'forms'" />
+        <WotNavigationSection v-else-if="activeSection === 'navigation'" />
+        <WotSelectionSection v-else-if="activeSection === 'selection'" />
+        <WotOverlaysSection v-else />
+        <text class="text-sm">模板覆盖由 scripts/wot-component-inventory.mjs 检查。各平台渲染、无障碍与真机能力仍需设备验收。</text>
+      </view>
+    </FgPage>
+  </view>
+</template>

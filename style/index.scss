@@ -9,13 +9,14 @@
   color: red;
 }
 
-:root,
-page {
-  // 修改按主题色
-  // --wot-color-theme: #37c2bc;
-
-  // 修改按钮背景色
-  // --wot-button-primary-bg-color: green;
+// Wot UI X themes come from theme.ts through the page ConfigProvider.
+// Keep this root measurable for RootPortal on both Web and App.
+.wot-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  // uni-app x native CSS only accepts number/pixel for min-height; height keeps the root measurable.
+  height: 100%;
 }
 
 /*

@@ -1,0 +1,116 @@
+<script setup lang="ts">
+import type { CalendarFormatValue } from '@wot-ui/x/components/wd-calendar-view/types'
+import type { DatetimePickerValue } from '@wot-ui/x/components/wd-datetime-picker/types'
+import type { PickerValue } from '@wot-ui/x/components/wd-picker-view/types'
+import type { SelectPickerValue } from '@wot-ui/x/components/wd-select-picker/types'
+import { ref } from 'vue'
+import WdButton from '@wot-ui/x/components/wd-button/wd-button.vue'
+import WdCalendar from '@wot-ui/x/components/wd-calendar/wd-calendar.vue'
+import WdCalendarView from '@wot-ui/x/components/wd-calendar-view/wd-calendar-view.vue'
+import WdCascader from '@wot-ui/x/components/wd-cascader/wd-cascader.vue'
+import WdCollapse from '@wot-ui/x/components/wd-collapse/wd-collapse.vue'
+import WdCollapseItem from '@wot-ui/x/components/wd-collapse-item/wd-collapse-item.vue'
+import WdDatetimePicker from '@wot-ui/x/components/wd-datetime-picker/wd-datetime-picker.vue'
+import WdDatetimePickerView from '@wot-ui/x/components/wd-datetime-picker-view/wd-datetime-picker-view.vue'
+import WdPicker from '@wot-ui/x/components/wd-picker/wd-picker.vue'
+import WdPickerView from '@wot-ui/x/components/wd-picker-view/wd-picker-view.vue'
+import WdSelectPicker from '@wot-ui/x/components/wd-select-picker/wd-select-picker.vue'
+import WdTab from '@wot-ui/x/components/wd-tab/wd-tab.vue'
+import WdTabs from '@wot-ui/x/components/wd-tabs/wd-tabs.vue'
+
+const minDate = new Date(2026, 11, 1).getTime()
+const maxDate = new Date(2026, 11, 31, 23, 59, 59).getTime()
+const initialDate = new Date(2026, 11, 3, 12, 0).getTime()
+const calendar = ref<CalendarFormatValue>(initialDate)
+const inlineCalendar = ref<CalendarFormatValue>(initialDate)
+const datetime = ref<DatetimePickerValue>(initialDate)
+const inlineDatetime = ref<string | number>(initialDate)
+const picker = ref<PickerValue[]>(['one'])
+const inlinePicker = ref<PickerValue[]>(['one'])
+const selected = ref<SelectPickerValue>(['one'])
+const cascader = ref<string | number | Array<string | number>>('a1')
+const tab = ref<string | number>('one')
+const expanded = ref<string | string[] | boolean>([])
+const calendarVisible = ref(false)
+const datetimeVisible = ref(false)
+const pickerVisible = ref(false)
+const selectVisible = ref(false)
+const cascaderVisible = ref(false)
+const columns = [{ value: 'one', label: '选项一' }, { value: 'two', label: '选项二' }]
+const cascaderOptions = [
+  { value: 'a', text: '本地 A 组', children: [{ value: 'a1', text: 'A-1' }, { value: 'a2', text: 'A-2' }] },
+  { value: 'b', text: '本地 B 组', children: [{ value: 'b1', text: 'B-1' }] },
+]
+</script>
+
+<template>
+  <view class="flex flex-col gap-4">
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">Calendar / CalendarView</text>
+      <text>固定日期范围：2026 年 12 月。选中值仅保存在当前分组。</text>
+      <WdButton size="small" @click="calendarVisible = true">
+打开日历选择
+</WdButton>
+      <WdCalendar v-model="calendar" v-model:visible="calendarVisible" title="本地日期" type="date" :min-date="minDate" :max-date="maxDate" />
+      <WdCalendarView v-model="inlineCalendar" type="date" :min-date="minDate" :max-date="maxDate" :panel-height="320" />
+    </view>
+
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">DatetimePicker / DatetimePickerView</text>
+      <WdButton size="small" @click="datetimeVisible = true">
+打开日期时间选择
+</WdButton>
+      <WdDatetimePicker v-model="datetime" v-model:visible="datetimeVisible" title="本地日期时间" type="datetime" :min-date="minDate" :max-date="maxDate" />
+      <WdDatetimePickerView v-model="inlineDatetime" type="date" :min-date="minDate" :max-date="maxDate" :visible-item-count="3" />
+    </view>
+
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">Picker / PickerView / SelectPicker / Cascader</text>
+      <view class="flex flex-row flex-wrap gap-2">
+        <WdButton size="small" @click="pickerVisible = true">
+打开单列选择
+</WdButton>
+        <WdButton size="small" @click="selectVisible = true">
+打开多选列表
+</WdButton>
+        <WdButton size="small" @click="cascaderVisible = true">
+打开本地级联
+</WdButton>
+      </view>
+      <WdPicker v-model="picker" v-model:visible="pickerVisible" :columns="columns" title="单列本地选项" />
+      <text>当前选择：{{ picker.join('、') }}</text>
+      <WdPickerView v-model="inlinePicker" :columns="columns" :visible-item-count="3" />
+      <WdSelectPicker v-model="selected" v-model:visible="selectVisible" :columns="columns" title="本地多选" type="checkbox" :max="2" />
+      <WdCascader v-model="cascader" v-model:visible="cascaderVisible" :options="cascaderOptions" title="本地级联" />
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Tabs / Tab / Collapse / CollapseItem</text>
+      <WdTabs v-model="tab">
+        <WdTab name="one" title="说明">
+<text>标签页仅切换本地内容。</text>
+</WdTab>
+        <WdTab name="two" title="详情">
+<text>没有远程数据或路由跳转。</text>
+</WdTab>
+      </WdTabs>
+      <WdCollapse v-model="expanded">
+        <WdCollapseItem name="local" title="展开本地说明">
+<text>折叠面板默认关闭，可点击标题展开与收起。</text>
+</WdCollapseItem>
+      </WdCollapse>
+    </view>
+  </view>
+</template>
+
+<style>
+.wot-demo-block {
+  padding: 24rpx;
+  border: 1px solid #d9dde5;
+  border-radius: 12rpx;
+}
+.wot-demo-title {
+  margin-bottom: 20rpx;
+  font-weight: 600;
+}
+</style>

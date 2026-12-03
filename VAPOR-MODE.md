@@ -54,19 +54,35 @@ Icon preset utilities are intentionally omitted from native CSS with an explicit
 
 The home page no longer uses the unsupported `text-indent` utility. Login uses Vapor-supported vertical scrolling and isolates Web ARIA/input enhancements from APP. Android minimum/target API are 23/36 (Android 6+ minimum); final packaging/plugin compatibility remains unverified.
 
-## Current root-project validation — 2026-12-02
+## Wot UI X components
+
+`@wot-ui/x@2.5.1` is the official uni-app x Vapor component library (102 public components; `wd-portal-host` is an internal runtime host and is excluded). It is installed from npm and every use site imports the independent `.vue` file explicitly; pages stay `.uvue`.
+
+- [`wot.config.ts`](wot.config.ts) maps the exact public `wd-*` tags for easycom. Keep the explicit list: the official `^wd-(.*)` wildcard also matches internal children such as `wd-key`, resolves them to nonexistent public paths and fails Android compilation.
+- [`components/fg-page/fg-page.uvue`](components/fg-page/fg-page.uvue) wraps pages with `wd-config-provider` (theme from [`theme.ts`](theme.ts)), the page root and the Toast/Dialog/Notify hosts. [`hooks/useWotPage.ts`](hooks/useWotPage.ts) provides the RootPortal page root and closes feedback when the page hides.
+- Login keeps the existing native `input`/`button` controls inside the `fg-page` hosts: 2.5.1 `wd-input` compiles its inner control to an unresolved `v-uni-input` on Vapor Web, so the field cannot be typed into there; Wot form controls stay in the gallery, where both targets compile even though their Vapor Web runtime is also upstream-broken. The form now uses plain `@submit` because `.prevent` throws on the Vapor Web `uni-form` event. The custom tabbar's `uiLib` branch renders `wd-icon`.
+- [`pages/wot/index.uvue`](pages/wot/index.uvue) and five `sections/*.uvue` render all 102 public components as a static, local gallery: overlays start closed, and no page requests the network, permissions or media playback. [`scripts/wot-component-inventory.mjs`](scripts/wot-component-inventory.mjs) checks declarations, independent paths, the allowlist, explicit imports, reachable static template coverage and required/unknown/enum props; its regression test runs inside `pnpm test:toolchain`.
+- `patches/@wot-ui__x@2.5.1.patch` adds `// @ts-nocheck` to the four library sources whose own declarations conflict with this project's classic uni-app type set. It only affects `vue-tsc`; the runtime sources are unchanged.
+
+Native App CSS constraints apply to the gallery: uni-app x does not support flex `gap`, `min-height: 100%` or `display: block`. The page root now uses supported `height: 100%`, and each section carries its own demo styles because component styles are isolated. `gap-2`/`gap-4` are still used for Web spacing, so the Android compile reports two `gap` warnings and native App drops that spacing. Native UI should use child margins instead. Device rendering, accessibility and gestures remain unverified.
+
+An interactive Web pass (headless Chrome for Testing, 390×844, local dev server) loads the gallery and switches all five groups; local buttons update their own state and dialogs stay closed until pressed. The same pass exposes upstream Web gaps in 2.5.1: Wot's internal `v-uni-*` elements are not resolved by the Vapor Web runtime (buttons still respond), `uni.createSelectorQuery().in(...)` returns no rendered order so grid/table/steps/tabbar/sidebar/drop-menu fall back to registration order (drop-menu stops rendering its title), `wd-index-bar` hangs the renderer on mount and is therefore mounted on App only (`#ifdef APP`), and re-entering the visual group logs `wd-rich-text` setup and `wd-circle` canvas errors. These are library/Web-runtime limitations, not build failures; they require upstream fixes or platform-specific acceptance.
+
+## Current root-project validation — 2026-12-03
 
 These results are from the repaired direct root project. Earlier 2026-12-01 or generated-subproject results are historical and are not substituted for the checks below.
 
 | Check | Actual result |
 | --- | --- |
-| Root prepare | Passed — **4 pages**, including login; 0 subpackages. Only root configuration/native CSS artifacts generated. |
-| HBuilderX 5.34 Web compile | Passed — explicit `项目 unibest 编译成功。`, 4 pages. |
-| HBuilderX 5.34 Android compile | Passed — Vapor bytecode, 4 pages; no native CSS/unsupported-property warning in the final compile. |
-| Application tests | Passed — **17 suites / 140 tests**, including upload boundaries, refresh/401 races, login validation/return routes, Web input enhancement and real Pinia persistence. |
-| Toolchain tests | Passed — **4 suites / 38 tests**, including actual prepare fixtures, missing images/pages, metadata merging, `@apply`, bounded output and compiler validation. |
-| Type check | Passed — maintained TypeScript and `.uvue` sources. |
-| Targeted ESLint | Passed — application, layouts/tabbar, API, request/upload/session helpers, configurations and Vapor scripts/tests. |
+| Root prepare | Passed — **5 pages** (index, about, me, login, Wot gallery); 0 subpackages. Only root configuration/native CSS artifacts generated. |
+| HBuilderX 5.34 Web compile | Passed — explicit `项目 unibest 编译成功。`, 5 pages. |
+| HBuilderX 5.34 Android compile | Passed — Vapor bytecode, 5 pages, all 102 public Wot components compiled; two native CSS `gap` warnings from the gallery, no unsupported-property errors. |
+| Wot component inventory | Passed — 102 public / 103 global declarations / 103 independent paths / 102 reachable static template consumers; `issues: []`. |
+| Web runtime smoke | Gallery shell loads and all five groups switch; the login page renders two native inputs, accepts typed values and runs client validation. Upstream Wot Web gaps are listed in the Wot UI X section; no backend was available for a real login request. |
+| Application tests | Passed — **17 suites / 142 tests**, including upload boundaries, refresh/401 races, login validation/return routes, Web input enhancement, tabbar icon branch and real Pinia persistence. |
+| Toolchain tests | Passed — **4 suites / 45 tests**, including prepare fixtures, missing images/pages, metadata merging, `@apply`, bounded output, compiler validation and the Wot inventory regression. |
+| Type check | Passed — 0 diagnostics; the Wot `@ts-nocheck` patch removes library-internal noise while maintained sources stay checked. |
+| Targeted ESLint | Passed — Wot page/hook/theme/config/scripts, application pages, login Web helper, tabbar and Vapor scripts/tests. |
 | Whole-repository ESLint | Failed — **810 errors / 63 warnings**, unchanged legacy scope: [customize-tab-bar/index.js](customize-tab-bar/index.js), [lime-echart hook](packages/cli/features/lime-echart/files/src/pages-demo/hooks/useEcharts.ts), [ucharts feature](packages/cli/features/ucharts/), [CLI tsconfig](packages/cli/tsconfig.json), [bump-version.js](scripts/bump-version.js). |
 | Whitespace check | Passed — `git diff HEAD --check`. |
 | Formal publication, packaging or remote precheck | Not run. |

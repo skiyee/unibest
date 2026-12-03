@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "composite": true,
+    "target": "ESNext",
     "lib": [
       "esnext",
       "dom"
@@ -23,6 +24,7 @@
       "@uni-helper/vite-plugin-uni-pages",
       "miniprogram-api-typings",
       "z-paging/types",
+      "@wot-ui/x/global",
       "vitest/globals",
       "./typings.d.ts"
     ],

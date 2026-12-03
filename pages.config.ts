@@ -1,4 +1,5 @@
 import { tabBar } from './tabbar/config'
+import { wotEasycom } from './wot.config'
 
 export default {
   globalStyle: {
@@ -10,7 +11,10 @@ export default {
   },
   easycom: {
     autoscan: true,
-    custom: { '^fg-(.*)': '@/components/fg-$1/fg-$1.uvue' },
+    custom: {
+      '^fg-(.*)': '@/components/fg-$1/fg-$1.uvue',
+      ...wotEasycom,
+    },
   },
   // Add subpackages as { root: 'pages-demo', pages: [] }; preparation scans .uvue pages.
   subPackages: [],

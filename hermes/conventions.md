@@ -27,7 +27,8 @@
 - 优先 UnoCSS 原子类，主题色使用项目已有快捷方式；动态 class/icon 必须加入 `uno.config.ts` safelist。
 - 根源样式和 UnoCSS 是事实源；`style/vapor-native.css` 由 `pnpm vapor:prepare` 生成，禁止手改。
 - 原生 CSS 会清理浏览器 `:root`、转换 `rem` 并提取静态/字面动态类；计算式类名和任意浏览器 CSS 需要独立检查。
-- 原生 `text-indent` 可能有 HBuilderX 警告，不能把警告隐瞒成全绿。
+- 原生 `text-indent`、`gap` 可能有 HBuilderX 警告，不能把警告隐瞒成全绿。uni-app x 原生 CSS 不支持 flex `gap`、`min-height: 100%` 和 `display: block`：原生页面间距用子元素 margin，尺寸用 number/pixel 或 `height`。
+- Wot UI X 组件必须从 `@wot-ui/x/components/wd-*/wd-*.vue` 独立导入，easycom 只使用 `wot.config.ts` 的精确公开清单；组件样式默认隔离，演示/局部样式要写在组件自身 `<style>` 中。
 
 ## 5. 状态管理
 

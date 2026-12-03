@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // i-carbon-code
+import { WOT_PRIMARY_COLOR } from '@/theme'
 import { customTabbarEnable, needHideNativeTabbar, tabbarCacheEnable } from './config'
 import { tabbarList, tabbarStore } from './store'
 import TabbarItem from './TabbarItem.uvue'
@@ -93,7 +94,7 @@ onMounted(() => {
   })
 })
 // #endif
-const activeColor = 'var(--wot-color-theme, #1890ff)'
+const activeColor = WOT_PRIMARY_COLOR
 const inactiveColor = '#666'
 function getColorByIndex(index: number) {
   return tabbarStore.curIdx === index ? activeColor : inactiveColor

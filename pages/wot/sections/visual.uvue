@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import type { CountDownInstance } from '@wot-ui/x/components/wd-count-down/types'
+import type { CountToInstance } from '@wot-ui/x/components/wd-count-to/types'
+import { ref } from 'vue'
+import WdAvatar from '@wot-ui/x/components/wd-avatar/wd-avatar.vue'
+import WdAvatarGroup from '@wot-ui/x/components/wd-avatar-group/wd-avatar-group.vue'
+import WdBadge from '@wot-ui/x/components/wd-badge/wd-badge.vue'
+import WdBarCode from '@wot-ui/x/components/wd-bar-code/wd-bar-code.vue'
+import WdButton from '@wot-ui/x/components/wd-button/wd-button.vue'
+import WdCard from '@wot-ui/x/components/wd-card/wd-card.vue'
+import WdCell from '@wot-ui/x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '@wot-ui/x/components/wd-cell-group/wd-cell-group.vue'
+import WdCircle from '@wot-ui/x/components/wd-circle/wd-circle.vue'
+import WdCountDown from '@wot-ui/x/components/wd-count-down/wd-count-down.vue'
+import WdCountTo from '@wot-ui/x/components/wd-count-to/wd-count-to.vue'
+import WdDivider from '@wot-ui/x/components/wd-divider/wd-divider.vue'
+import WdEmpty from '@wot-ui/x/components/wd-empty/wd-empty.vue'
+import WdGap from '@wot-ui/x/components/wd-gap/wd-gap.vue'
+import WdIcon from '@wot-ui/x/components/wd-icon/wd-icon.vue'
+import WdImg from '@wot-ui/x/components/wd-img/wd-img.vue'
+import WdLoading from '@wot-ui/x/components/wd-loading/wd-loading.vue'
+import WdLoadmore from '@wot-ui/x/components/wd-loadmore/wd-loadmore.vue'
+import WdNoticeBar from '@wot-ui/x/components/wd-notice-bar/wd-notice-bar.vue'
+import WdProgress from '@wot-ui/x/components/wd-progress/wd-progress.vue'
+import WdQrCode from '@wot-ui/x/components/wd-qr-code/wd-qr-code.vue'
+import WdResize from '@wot-ui/x/components/wd-resize/wd-resize.vue'
+import WdRichText from '@wot-ui/x/components/wd-rich-text/wd-rich-text.vue'
+import WdSkeleton from '@wot-ui/x/components/wd-skeleton/wd-skeleton.vue'
+import WdTag from '@wot-ui/x/components/wd-tag/wd-tag.vue'
+import WdText from '@wot-ui/x/components/wd-text/wd-text.vue'
+import WdTransition from '@wot-ui/x/components/wd-transition/wd-transition.vue'
+import WdWatermark from '@wot-ui/x/components/wd-watermark/wd-watermark.vue'
+
+const clicks = ref(0)
+const showTransition = ref(false)
+const showCanvas = ref(false)
+const countDown = ref<CountDownInstance | null>(null)
+const countTo = ref<CountToInstance | null>(null)
+const richContent = '<p><strong>本地富文本</strong>：仅渲染这段固定内容，不含链接、图片或媒体。</p>'
+</script>
+
+<template>
+  <view class="flex flex-col gap-4">
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Button / Icon / Text / Tag / Badge</text>
+      <view class="flex flex-row flex-wrap items-center gap-4">
+        <WdButton @click="clicks += 1">
+本地点按 {{ clicks }}
+</WdButton>
+        <WdIcon name="check" :size="24" />
+        <WdText text="已接入" type="success" />
+        <WdTag type="primary" variant="plain">
+静态模板
+</WdTag>
+        <WdBadge :value="clicks" show-zero>
+<text>点按计数</text>
+</WdBadge>
+      </view>
+      <WdGap :height="12" />
+      <WdDivider>本地内容</WdDivider>
+      <WdNoticeBar text="这是固定提示文案，不自动滚动。" :scrollable="false" wrapable />
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Avatar / AvatarGroup / Img / Card / Cell</text>
+      <WdAvatarGroup :max-count="3">
+        <WdAvatar text="甲" />
+        <WdAvatar text="乙" />
+      </WdAvatarGroup>
+      <WdImg src="/static/images/default-avatar.png" :width="72" :height="72" :enable-preview="false" />
+      <WdCard title="本地卡片">
+<text>固定演示内容，无外链。</text>
+</WdCard>
+      <WdCellGroup title="信息列表" border>
+        <WdCell title="组件版本" value="2.5.1" />
+        <WdCell title="数据来源" value="本地固定数据" />
+      </WdCellGroup>
+      <WdEmpty tip="当前没有更多数据" />
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Progress / Circle / Skeleton / Loading / Loadmore</text>
+      <WdProgress :percentage="60" :duration="0" />
+      <WdCircle :model-value="60" :speed="0" :size="96" text="60%" />
+      <WdSkeleton theme="paragraph" :row-col="[1, 1, 1]" animation="" />
+      <WdLoading type="dots" text="仅演示加载图形" />
+      <WdLoadmore state="finished" finished-text="本地示例已全部展示" />
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">CountDown / CountTo / Transition / Resize</text>
+      <WdCountDown ref="countDown" :time="60000" :auto-start="false" format="mm:ss" />
+      <WdCountTo ref="countTo" :start-val="0" :end-val="102" :auto-start="false" :duration="1000" />
+      <view class="flex flex-row flex-wrap gap-2">
+        <WdButton size="small" @click="countDown?.start(); countTo?.start()">
+开始本地计时
+</WdButton>
+        <WdButton size="small" variant="plain" @click="countDown?.pause(); countTo?.pause()">
+暂停
+</WdButton>
+        <WdButton size="small" variant="plain" @click="countDown?.reset(); countTo?.reset()">
+重置
+</WdButton>
+        <WdButton size="small" variant="plain" @click="showTransition = !showTransition">
+切换过渡内容
+</WdButton>
+      </view>
+      <WdTransition :show="showTransition" name="fade">
+<text>本地过渡内容</text>
+</WdTransition>
+      <WdResize>
+<view class="p-2">
+<text>尺寸观察容器：无网络操作。</text>
+</view>
+</WdResize>
+      <WdRichText :content="richContent" :preview-image="false" selectable />
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">QrCode / BarCode / Watermark</text>
+      <text>Canvas 示例由按钮挂载，仅绘制本地文字；不导出文件或读取相册。</text>
+      <WdButton size="small" @click="showCanvas = !showCanvas">
+{{ showCanvas ? '卸载绘图示例' : '挂载绘图示例' }}
+</WdButton>
+      <view v-if="showCanvas" class="flex flex-col gap-4">
+        <WdQrCode text="WOT-LOCAL-DEMO" :size="160" />
+        <WdBarCode value="WOT102" format="CODE128" :width="260" :height="80" />
+        <view class="relative h-32">
+          <WdWatermark content="本地示例" :full-screen="false" :width="160" :height="80" :z-index="1" />
+          <text>容器内水印</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.wot-demo-block {
+  padding: 24rpx;
+  border: 1px solid #d9dde5;
+  border-radius: 12rpx;
+}
+.wot-demo-title {
+  margin-bottom: 20rpx;
+  font-weight: 600;
+}
+</style>

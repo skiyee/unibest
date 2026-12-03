@@ -1,0 +1,183 @@
+<script setup lang="ts">
+import type { ImagePreviewInstance } from '@wot-ui/x/components/wd-image-preview/types'
+import type { TourStep } from '@wot-ui/x/components/wd-tour/types'
+import { getCurrentInstance, ref } from 'vue'
+import WdActionSheet from '@wot-ui/x/components/wd-action-sheet/wd-action-sheet.vue'
+import WdButton from '@wot-ui/x/components/wd-button/wd-button.vue'
+import WdCurtain from '@wot-ui/x/components/wd-curtain/wd-curtain.vue'
+import WdFab from '@wot-ui/x/components/wd-fab/wd-fab.vue'
+import WdFloatingPanel from '@wot-ui/x/components/wd-floating-panel/wd-floating-panel.vue'
+import WdImagePreview from '@wot-ui/x/components/wd-image-preview/wd-image-preview.vue'
+import WdImgCropper from '@wot-ui/x/components/wd-img-cropper/wd-img-cropper.vue'
+import WdKeyboard from '@wot-ui/x/components/wd-keyboard/wd-keyboard.vue'
+import WdOverlay from '@wot-ui/x/components/wd-overlay/wd-overlay.vue'
+import WdPopover from '@wot-ui/x/components/wd-popover/wd-popover.vue'
+import WdPopup from '@wot-ui/x/components/wd-popup/wd-popup.vue'
+import WdRootPortal from '@wot-ui/x/components/wd-root-portal/wd-root-portal.vue'
+import WdTooltip from '@wot-ui/x/components/wd-tooltip/wd-tooltip.vue'
+import WdTour from '@wot-ui/x/components/wd-tour/wd-tour.vue'
+import WdVideoPreview from '@wot-ui/x/components/wd-video-preview/wd-video-preview.vue'
+
+const popup = ref(false)
+const overlay = ref(false)
+const sheet = ref(false)
+const curtain = ref(false)
+const popover = ref(false)
+const tooltip = ref(false)
+const keyboard = ref(false)
+const keyboardValue = ref('')
+const panelMounted = ref(false)
+const panelHeight = ref(180)
+const fabMounted = ref(false)
+const fabActive = ref(false)
+const tour = ref(false)
+const cropper = ref(false)
+const videoMounted = ref(false)
+const message = ref('所有交互均为本地演示')
+const imagePreview = ref<ImagePreviewInstance | null>(null)
+const scope = getCurrentInstance()?.proxy
+const tourSteps: TourStep[] = [{ element: '#wot-tour-target', content: '这是当前分组的本地引导目标。', placement: 'bottom' }]
+const images = ['/static/images/default-avatar.png', '/static/images/avatar.jpg']
+const actions = [{ name: '更新本地提示' }, { name: '另一项本地操作' }]
+
+function closeFloating(): void {
+  panelMounted.value = false
+  fabMounted.value = false
+  fabActive.value = false
+}
+</script>
+
+<template>
+  <view class="flex flex-col gap-4">
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">Popup / Overlay / ActionSheet / Curtain</text>
+      <view class="flex flex-row flex-wrap gap-2">
+        <WdButton size="small" @click="popup = true">
+打开弹窗
+</WdButton>
+        <WdButton size="small" @click="overlay = true">
+打开遮罩
+</WdButton>
+        <WdButton size="small" @click="sheet = true">
+打开动作面板
+</WdButton>
+        <WdButton size="small" @click="curtain = true">
+打开本地图片幕帘
+</WdButton>
+      </view>
+      <WdPopup v-model="popup" position="center" closable round>
+        <view class="flex flex-col gap-4 p-6">
+          <text>本地弹窗</text><WdButton size="small" @click="popup = false">
+关闭弹窗
+</WdButton>
+        </view>
+      </WdPopup>
+      <WdOverlay :show="overlay" :z-index="30" @click="overlay = false">
+        <view class="h-full flex flex-row items-center justify-center">
+          <WdButton @click.stop="overlay = false">
+关闭遮罩
+</WdButton>
+        </view>
+      </WdOverlay>
+      <WdActionSheet v-model="sheet" title="本地动作" :actions="actions" cancel-text="取消" @select="message = '已选择本地动作'; sheet = false" />
+      <WdCurtain v-model="curtain" src="/static/images/default-avatar.png" :width="220" :close-on-click-modal="true" />
+      <text>{{ message }}</text>
+    </view>
+
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">Popover / Tooltip / Keyboard / RootPortal</text>
+      <WdPopover v-model="popover" content="本地气泡内容" show-close>
+        <WdButton size="small" variant="plain">
+切换气泡
+</WdButton>
+      </WdPopover>
+      <WdTooltip v-model="tooltip" content="本地提示内容" show-close>
+        <WdButton size="small" variant="plain">
+切换文字提示
+</WdButton>
+      </WdTooltip>
+      <WdButton size="small" @click="keyboard = true">
+打开本地数字键盘
+</WdButton>
+      <text>键盘输入：{{ keyboardValue || '尚未输入' }}</text>
+      <WdKeyboard v-model="keyboardValue" v-model:visible="keyboard" title="本地演示键盘" :maxlength="6" close-text="完成" modal />
+      <WdRootPortal :root-portal="false">
+<text>RootPortal 关闭外移时作为内联容器。</text>
+</WdRootPortal>
+    </view>
+
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">FloatingPanel / Fab / Tour</text>
+      <text id="wot-tour-target">引导目标：只高亮当前文字，不自动翻页。</text>
+      <view class="flex flex-row flex-wrap gap-2">
+        <WdButton size="small" @click="panelMounted = true">
+挂载浮动面板
+</WdButton>
+        <WdButton size="small" @click="fabMounted = !fabMounted">
+{{ fabMounted ? '卸载浮动按钮' : '挂载浮动按钮' }}
+</WdButton>
+        <WdButton size="small" @click="tour = true">
+开始一步本地引导
+</WdButton>
+        <WdButton size="small" variant="plain" @click="closeFloating">
+关闭浮动示例
+</WdButton>
+      </view>
+      <WdFloatingPanel v-if="panelMounted" v-model:height="panelHeight" :anchors="[120, 180, 300]">
+        <view class="flex flex-col gap-4 p-4">
+<text>本地浮动面板</text><WdButton size="small" @click="panelMounted = false">
+关闭浮动面板
+</WdButton>
+</view>
+      </WdFloatingPanel>
+      <WdFab v-if="fabMounted" v-model:active="fabActive" :draggable="false" :z-index="20">
+        <WdButton size="small" @click="message = '浮动按钮本地操作'; fabActive = false">
+本地操作
+</WdButton>
+      </WdFab>
+      <WdTour v-model="tour" :steps="tourSteps" :scope="scope" :current="0" missing-strategy="stop" finish-text="关闭引导" skip-text="跳过" />
+    </view>
+
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">ImagePreview / ImgCropper / VideoPreview</text>
+      <text>图片仅来自仓库。裁剪由点击后挂载，导出仅写临时文件；不保存相册。</text>
+      <view class="flex flex-row flex-wrap gap-2">
+        <WdButton size="small" @click="imagePreview?.open(images)">
+预览本地图片
+</WdButton>
+        <WdButton size="small" @click="cropper = true">
+挂载并打开本地裁剪
+</WdButton>
+        <WdButton size="small" variant="plain" @click="videoMounted = !videoMounted">
+{{ videoMounted ? '卸载视频宿主' : '挂载关闭的视频宿主' }}
+</WdButton>
+      </view>
+      <WdImagePreview ref="imagePreview" :images="images" :show-menu-by-longpress="false" :root-portal="false" />
+      <WdImgCropper
+        v-if="cropper"
+        v-model="cropper"
+        img-src="/static/images/default-avatar.png"
+        aspect-ratio="1:1"
+        :export-scale="1"
+        confirm-button-text="仅导出到临时文件"
+        @confirm="message = '已在本地生成临时裁剪结果'; cropper = false"
+        @error="message = '当前平台裁剪不可用，可关闭后继续'; cropper = false"
+      />
+      <!-- 仓库无本地视频资源；不调用 open，不构造远程地址，保持官方宿主关闭。 -->
+      <WdVideoPreview v-if="videoMounted" :root-portal="false" :full-screen="false" />
+      <text v-if="videoMounted">视频预览宿主已挂载且关闭；未提供视频源，也未创建播放器。</text>
+    </view>
+  </view>
+</template>
+
+<style>
+.wot-demo-block {
+  padding: 24rpx;
+  border: 1px solid #d9dde5;
+  border-radius: 12rpx;
+}
+.wot-demo-title {
+  margin-bottom: 20rpx;
+  font-weight: 600;
+}
+</style>
