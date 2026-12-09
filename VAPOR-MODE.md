@@ -4,9 +4,9 @@
 
 ## Requirements
 
-- HBuilderX **5.34.x**, including its bundled `uniapp-cli-vite` compiler.
+- HBuilderX **5.34 or newer**, including its bundled `uniapp-cli-vite` compiler.
 - Node.js 20+ and pnpm 9+; the declared manager is `pnpm@10.10.0`.
-- The current wrapper supports a standard macOS HBuilderX.app installation. For a custom location, set `HBUILDERX_CLI` to `<HBuilderX.app>/Contents/MacOS/cli` and/or `HBUILDERX_PLUGIN_PACKAGE` to `<HBuilderX.app>/Contents/HBuilderX/plugins/uniapp-cli-vite/package.json`. Both must belong to the same installation. CLI and Vite both check the paths and 5.34.x compiler version before use.
+- The current wrapper supports a standard macOS HBuilderX.app installation. For a custom location, set `HBUILDERX_CLI` to `<HBuilderX.app>/Contents/MacOS/cli` and/or `HBUILDERX_PLUGIN_PACKAGE` to `<HBuilderX.app>/Contents/HBuilderX/plugins/uniapp-cli-vite/package.json`. Both must belong to the same installation. CLI and Vite enforce the same minimum compiler version by comparing numeric major and minor numbers. Meeting the minimum is not evidence that a given version has passed the compile checks below.
 - This adaptation adds no dependencies. Legacy compiler packages in the manifest are not evidence of Vapor compatibility.
 
 ## Prepare, open and check
@@ -64,29 +64,27 @@ The home page no longer uses the unsupported `text-indent` utility. Login uses V
 - [`pages/wot/index.uvue`](pages/wot/index.uvue) and five `sections/*.uvue` render all 102 public components as a static, local gallery: overlays start closed, and no page requests the network, permissions or media playback. [`scripts/wot-component-inventory.mjs`](scripts/wot-component-inventory.mjs) checks declarations, independent paths, the allowlist, explicit imports, reachable static template coverage and required/unknown/enum props; its regression test runs inside `pnpm test:toolchain`.
 - `patches/@wot-ui__x@2.5.1.patch` adds `// @ts-nocheck` to the four library sources whose own declarations conflict with this project's classic uni-app type set. It only affects `vue-tsc`; the runtime sources are unchanged.
 
-Native App CSS constraints apply to the gallery: uni-app x does not support flex `gap`, `min-height: 100%` or `display: block`. The page root now uses supported `height: 100%`, and each section carries its own demo styles because component styles are isolated. `gap-2`/`gap-4` are still used for Web spacing, so the Android compile reports two `gap` warnings and native App drops that spacing. Native UI should use child margins instead. Device rendering, accessibility and gestures remain unverified.
+Native App CSS constraints apply to the gallery: uni-app x does not support flex `gap`, `min-height: 100%` or `display: block`. The page root now uses supported `height: 100%`, and each section carries its own demo styles because component styles are isolated. `gap-2`/`gap-4` are still used for Web spacing; HBuilderX 5.39 reports `row-gap` and `column-gap` warnings for each rule on Android. Native UI should use child margins instead of relying on that spacing. Device rendering, accessibility and gestures remain unverified.
 
-An interactive Web pass (headless Chrome for Testing, 390×844, local dev server) loads the gallery and switches all five groups; local buttons update their own state and dialogs stay closed until pressed. The same pass exposes upstream Web gaps in 2.5.1: Wot's internal `v-uni-*` elements are not resolved by the Vapor Web runtime (buttons still respond), `uni.createSelectorQuery().in(...)` returns no rendered order so grid/table/steps/tabbar/sidebar/drop-menu fall back to registration order (drop-menu stops rendering its title), `wd-index-bar` hangs the renderer on mount and is therefore mounted on App only (`#ifdef APP`), and re-entering the visual group logs `wd-rich-text` setup and `wd-circle` canvas errors. These are library/Web-runtime limitations, not build failures; they require upstream fixes or platform-specific acceptance.
+On 2026-12-03, an interactive Web pass (headless Chrome for Testing, 390×844, local dev server) loaded the gallery and switched all five groups; local buttons updated their own state and dialogs stayed closed until pressed. That pass exposed upstream Web gaps in 2.5.1: Wot's internal `v-uni-*` elements were not resolved by the Vapor Web runtime (buttons still responded), `uni.createSelectorQuery().in(...)` returned no rendered order so grid/table/steps/tabbar/sidebar/drop-menu fell back to registration order (drop-menu stopped rendering its title), `wd-index-bar` hung the renderer on mount and is therefore mounted on App only (`#ifdef APP`), and re-entering the visual group logged `wd-rich-text` setup and `wd-circle` canvas errors. The browser smoke test was not repeated on 5.39; compiling does not verify whether those runtime issues still reproduce.
 
-## Current root-project validation — 2026-12-03
+## Current root-project validation
 
-These results are from the repaired direct root project. Earlier 2026-12-01 or generated-subproject results are historical and are not substituted for the checks below.
+Rechecked on 2026-12-09 with HBuilderX **5.39** (bundled compiler `5.39.2026120821.0734`). The 2026-12-03 Web/Android compile checks passed on 5.34; those and the earlier subproject results are historical, not substitutes for the checks below.
 
 | Check | Actual result |
 | --- | --- |
-| Root prepare | Passed — **5 pages** (index, about, me, login, Wot gallery); 0 subpackages. Only root configuration/native CSS artifacts generated. |
-| HBuilderX 5.34 Web compile | Passed — explicit `项目 unibest 编译成功。`, 5 pages. |
-| HBuilderX 5.34 Android compile | Passed — Vapor bytecode, 5 pages, all 102 public Wot components compiled; two native CSS `gap` warnings from the gallery, no unsupported-property errors. |
-| Wot component inventory | Passed — 102 public / 103 global declarations / 103 independent paths / 102 reachable static template consumers; `issues: []`. |
-| Web runtime smoke | Gallery shell loads and all five groups switch; the login page renders two native inputs, accepts typed values and runs client validation. Upstream Wot Web gaps are listed in the Wot UI X section; no backend was available for a real login request. |
-| Application tests | Passed — **17 suites / 142 tests**, including upload boundaries, refresh/401 races, login validation/return routes, Web input enhancement, tabbar icon branch and real Pinia persistence. |
-| Toolchain tests | Passed — **4 suites / 45 tests**, including prepare fixtures, missing images/pages, metadata merging, `@apply`, bounded output, compiler validation and the Wot inventory regression. |
-| Type check | Passed — 0 diagnostics; the Wot `@ts-nocheck` patch removes library-internal noise while maintained sources stay checked. |
-| Targeted ESLint | Passed — Wot page/hook/theme/config/scripts, application pages, login Web helper, tabbar and Vapor scripts/tests. |
-| Whole-repository ESLint | Failed — **810 errors / 63 warnings**, unchanged legacy scope: [customize-tab-bar/index.js](customize-tab-bar/index.js), [lime-echart hook](packages/cli/features/lime-echart/files/src/pages-demo/hooks/useEcharts.ts), [ucharts feature](packages/cli/features/ucharts/), [CLI tsconfig](packages/cli/tsconfig.json), [bump-version.js](scripts/bump-version.js). |
+| Root prepare | Passed — **5 pages** (index, about, me, login, Wot gallery); 0 subpackages. No subproject generated. |
+| HBuilderX 5.39 Web compile | Passed — explicit `项目 unibest 编译成功。`; no browser interaction tested. |
+| HBuilderX 5.39 Android compile | Passed — Vapor bytecode, five pages, explicit `项目 unibest 编译成功。`; **four** native CSS warnings (`row-gap` and `column-gap` for each of `gap-2`/`gap-4`). |
+| Application tests | Passed — **17 suites / 147 tests**, including tabbar regressions for repeated storage writes and page reads. |
+| Toolchain tests | Passed — **47 tests**, including numeric version boundaries, prepare fixtures, CLI output handling, and inventory checks for the 102 public Wot components. |
+| Type check | Passed — 0 diagnostics. |
+| Targeted ESLint | Passed — changed tabbar and Vapor toolchain code/tests. |
+| Whole-repository ESLint | Failed — **810 errors / 63 warnings** in existing legacy code: [customize-tab-bar/index.js](customize-tab-bar/index.js), [lime-echart hook](packages/cli/features/lime-echart/files/src/pages-demo/hooks/useEcharts.ts), [ucharts feature](packages/cli/features/ucharts/), [CLI tsconfig](packages/cli/tsconfig.json), [bump-version.js](scripts/bump-version.js). |
 | Whitespace check | Passed — `git diff HEAD --check`. |
 | Formal publication, packaging or remote precheck | Not run. |
-| Real-device, visual parity, real-account auth/upload, iOS/HarmonyOS/mini-program acceptance | Not verified. |
+| Browser smoke on 5.39, real-device, visual parity, real-account auth/upload, iOS/HarmonyOS/mini-program acceptance | Not verified in this pass. |
 
 Vitest uses Vue/jsdom and does not apply uni-app condition compilation. HBuilderX checks only compile the maintained entry graph; helper tests use mocks and fixture data. Browser autofill/keyboard/accessibility behavior, FileSystemManager and real backend sessions still need browser/device acceptance. Prepare continues to print the documented native-icon limitation, and the local Node runner reports proxy/Baseline-data notices; these are not native compiler errors.
 

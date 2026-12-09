@@ -2,7 +2,7 @@
 
 ## 编译边界
 
-根工程使用 HBuilderX 5.34 uni-app x Vapor。页面和组件是 `.uvue`，根 [App.uvue](../App.uvue) 和 [main.ts](../main.ts) 是入口，不维护独立子工程。
+根工程使用 HBuilderX 内置的 uni-app x Vapor 编译器。页面和组件是 `.uvue`，根 [App.uvue](../App.uvue) 和 [main.ts](../main.ts) 是入口，不维护独立子工程。
 
 | 标识 | 使用场景 |
 | --- | --- |
@@ -18,7 +18,7 @@
 
 | 差异点 | 实现与约束 |
 | --- | --- |
-| 编译器 | [vite.config.ts](../vite.config.ts) 与 CLI 入口均检查同一标准 HBuilderX.app 安装和 5.34.x 版本 |
+| 编译器 | [vite.config.ts](../vite.config.ts) 与 CLI 入口均检查同一标准 HBuilderX.app 安装，最低版本为 5.34 |
 | Web 路由 | [manifest.config.ts](../manifest.config.ts) 使用 `web.router`；环境目录从项目根解析 |
 | HTTP 请求 | [http.ts](../http/http.ts) 在 Vapor 显式准备 URL、query 和 Authorization；APP 分支移除 `dataType` / `responseType` |
 | 普通文件选择 | [uploadShared.ts](../utils/uploadShared.ts) 使用 `chooseFile.tempFiles[0].path`，Android 不支持 `tempFilePaths` |

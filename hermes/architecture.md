@@ -9,14 +9,14 @@
 | `pages.config.ts`、页面 `definePage`、tabbar 配置 | 根 `pages.json` | `pnpm vapor:prepare` / uni pages 插件 |
 | `manifest.config.ts` | 根 `manifest.json` | `pnpm vapor:prepare` |
 | 根源样式、UnoCSS 配置、`.uvue` 类名 | `style/vapor-native.css` | `pnpm vapor:prepare` |
-| 页面/组件 `.uvue` | HBuilderX 直接编译 | HBuilderX 5.34 |
-| `App.uvue`、`main.ts` | Vapor 应用入口 | HBuilderX 5.34 |
+| 页面/组件 `.uvue` | HBuilderX 直接编译 | HBuilderX 5.34 或更高版本 |
+| `App.uvue`、`main.ts` | Vapor 应用入口 | HBuilderX 5.34 或更高版本 |
 
 `pnpm vapor:prepare` 只生成根 `pages.json`、`manifest.json`、`.vapor` 和 `style/vapor-native.css`；不复制源码、不创建 `.vapor-project`。任何生成物问题都应修正事实源后重新准备。
 
 ## 2. Vite 与平台接缝
 
-- Vite 从 HBuilderX 5.34 同一安装中解析 uni-app Vapor 编译器；不要把另一套 CLI 和插件混用。
+- CLI 和 Vite 从同一套 HBuilderX.app 安装中解析 uni-app Vapor 编译器；不要把另一套 CLI 和插件混用。
 - 条件编译是编译期平台差异的主要手段：使用 `// #ifdef` / `// #endif`，模板使用对应注释。
 - `manifest.config.ts` 直接声明 `uni-app-x` Vapor、bytecode、TypeScript script 和 style isolation v2。
 - Web 路由配置使用 `web.router`；不要将路由留在会被 `web` 对象覆盖的 legacy `h5.router`。

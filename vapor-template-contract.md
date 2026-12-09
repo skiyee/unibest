@@ -13,7 +13,7 @@ This branch adapts the existing repository to uni-app x Vapor in place. The repo
 
 ## Vite and component boundaries
 
-- CLI and Vite validate the same standard macOS HBuilderX.app installation and bundled compiler version 5.34.x before loading the compiler. No new dependency was added for this migration.
+- CLI and Vite validate the same standard macOS HBuilderX.app installation and require bundled compiler version 5.34 or newer. This is a minimum, not a claim that every newer version has been verified.
 - Auto-import covers Vue/uni-app APIs and configured hooks. `@uni-ku/root`, automatic layout wrapping and component auto-registration are not enabled by this Vite configuration. Components, layouts and the explicit tabbar must be imported/rendered directly.
 - Existing tests and `definePage` metadata remain with the source tree; they are not copied into a disposable project.
 
@@ -27,7 +27,7 @@ This branch adapts the existing repository to uni-app x Vapor in place. The repo
 
 ## Verification boundary
 
-On 2026-12-02 the repaired root project passed four-page Web/Android Vapor compilation, 140 application tests, 38 toolchain tests, type-check, targeted ESLint and whitespace checks. The final Android compile has no native CSS/unsupported-property warnings. Prepare explicitly reports that icon utilities require native fallbacks. Whole-repository lint still has 810 errors and 63 warnings in legacy sources; see [the actual validation table](VAPOR-MODE.md). Historical subproject checks are not root-project evidence.
+See [the current validation table](VAPOR-MODE.md#current-root-project-validation) for the exact compiler version, test counts and warnings. The 2026-12-02 four-page root-project check predates Wot UI X; it and the old subproject checks are not evidence for the current tree. Prepare explicitly reports that icon utilities require native fallbacks.
 
 Login, refresh, logout and request 401s use non-persisted session versions so late responses cannot overwrite or clear a newer session. Data is checked before hydration and before persistence writes. The new login page uses the existing backend contract; no real account, backend deployment or true authentication/upload acceptance is claimed.
 

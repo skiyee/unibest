@@ -31,7 +31,7 @@ git diff --check
 
 本分支没有 `dev:mp`、`build:mp`、`build:mp:prod`，旧 [upload-weixin.js](../scripts/upload-weixin.js) 与 CLI features 不构成 Vapor 小程序发布路径。iOS、HarmonyOS、小程序、真机、正式发行和性能均须单独验收。
 
-依赖升级不要直接运行 legacy `uvm` 替代 HBuilderX 编译链。此分支验证工具链为同一标准 HBuilderX.app 安装内的 5.34.x，CLI 与 Vite 加载时均校验。
+依赖升级不要直接运行 legacy `uvm` 替代 HBuilderX 编译链。CLI 与 Vite 要求编译器来自同一套标准 HBuilderX.app 安装，且版本不低于 5.34。最低版本与实际验证版本分别记录；升级后重新跑目标端编译检查。
 
 ## Git
 

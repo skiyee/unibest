@@ -21,6 +21,9 @@ dist
 *.sw?
 .hbuilderx
 
+# Local backups of inactive skills
+/.agents/bak-skills/
+
 .stylelintcache
 .eslintcache
 
@@ -48,3 +51,4 @@ docs/.vitepress/cache
 # npx @dcloudio/uvm@latest
 /unpackage/
 /style/vapor-native.css
+hermes/*.md

@@ -217,3 +217,75 @@ describe('tabbar storage boundary', () => {
     expect(tabbarStore.curIdx).toBe(0)
   })
 })
+
+describe('重复同步不产生多余 storage 写入', () => {
+  it('同一路径被路由守卫和拦截器重复同步时只写一次 storage', async () => {
+    const { tabbarStore } = await setupStore(ADMIN_TAB_IS_LAST)
+
+    tabbarStore.setAutoCurIdx('/pages/me/me')
+    tabbarStore.setAutoCurIdx('/pages/me/me')
+    // 带 query 的同一页面也要归一成同一个路径
+    tabbarStore.setAutoCurIdx('/pages/me/me?from=share')
+
+    expect(uni.setStorageSync).toHaveBeenCalledTimes(1)
+    expect(uni.setStorageSync).toHaveBeenCalledWith('app-tabbar-path', '/pages/me/me')
+  })
+
+  it('一次 tab 点击引发的多次同步只写一次 storage', async () => {
+    vi.mocked(getCurrentPages).mockReturnValue([{ route: 'pages/me/me' }] as unknown as ReturnType<typeof getCurrentPages>)
+    vi.useFakeTimers()
+    try {
+      const { tabbarStore } = await setupStore(ADMIN_TAB_IS_LAST)
+
+      tabbarStore.setCurIdx(1) // 点击先切高亮
+      tabbarStore.setAutoCurIdx('/pages/me/me') // uni 拦截器再同步一次
+      tabbarStore.syncCurIdxByCurrentPageAsync() // switchTab 成功回调
+      vi.runAllTimers()
+
+      expect(uni.setStorageSync).toHaveBeenCalledTimes(1)
+      expect(tabbarStore.curIdx).toBe(1)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('连续触发的延迟同步只读取一次当前页面', async () => {
+    vi.useFakeTimers()
+    try {
+      const { tabbarStore } = await setupStore(ADMIN_TAB_IS_LAST)
+      vi.mocked(getCurrentPages).mockClear()
+
+      tabbarStore.syncCurIdxByCurrentPageAsync()
+      tabbarStore.syncCurIdxByCurrentPageAsync()
+      tabbarStore.syncCurIdxByCurrentPageAsync()
+      vi.runAllTimers()
+
+      expect(vi.mocked(getCurrentPages).mock.calls.length).toBe(1)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('不高亮任何一项时清除持久化路径，而不是写入空值', async () => {
+    const { tabbarStore } = await setupStore(ADMIN_TAB_IS_LAST)
+
+    tabbarStore.setCurIdx(-1)
+
+    expect(uni.setStorageSync).not.toHaveBeenCalled()
+    expect(uni.removeStorageSync).toHaveBeenCalledWith('app-tabbar-path')
+    expect(tabbarStore.curIdx).toBe(-1)
+  })
+
+  it('prevIdx 仍然表示上一个不同的 tab', async () => {
+    const { tabbarStore } = await setupStore(ADMIN_TAB_IS_LAST)
+
+    tabbarStore.setAutoCurIdx('/pages/me/me')
+    // 重复同步不应该把「上一个 tab」抹成当前 tab
+    tabbarStore.setAutoCurIdx('/pages/me/me')
+
+    expect(tabbarStore.curIdx).toBe(1)
+    expect(tabbarStore.prevIdx).toBe(0)
+  })
+})

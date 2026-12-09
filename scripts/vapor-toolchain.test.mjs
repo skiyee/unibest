@@ -14,6 +14,19 @@ after(async () => {
 
 const classify = (action, stdout, code = 0) => classifyVaporCliResult({ action, stdout, code })
 
+async function createToolchainFixture() {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'unibest-vapor-toolchain-'))
+  temporaryDirs.push(directory)
+  const appRoot = path.join(directory, 'HBuilderX.app')
+  const cli = path.join(appRoot, 'Contents', 'MacOS', 'cli')
+  const cliPackage = path.join(appRoot, 'Contents', 'HBuilderX', 'plugins', 'uniapp-cli-vite', 'package.json')
+  await fs.mkdir(path.dirname(cli), { recursive: true })
+  await fs.mkdir(path.dirname(cliPackage), { recursive: true })
+  await fs.writeFile(cli, 'fixture')
+  await fs.writeFile(cliPackage, JSON.stringify({ version: '5.34.2026102910.4125' }))
+  return resolveVaporToolchain({ HBUILDERX_CLI: cli })
+}
+
 describe('Vapor CLI status', () => {
   it('rejects membership errors even when the process exits zero', () => {
     assert.equal(classify('build:web', '此应用 DCloud appid 为 __UNI__TEST，您不是这个应用的项目成员。').exitCode, 1)
@@ -208,25 +221,53 @@ describe('Vapor toolchain resolution', () => {
     )
   })
 
-  it('validates files and requires bundled compiler version 5.34', async () => {
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'unibest-vapor-toolchain-'))
-    temporaryDirs.push(directory)
-    const appRoot = path.join(directory, 'HBuilderX.app')
-    const cli = path.join(appRoot, 'Contents', 'MacOS', 'cli')
-    const cliPackage = path.join(appRoot, 'Contents', 'HBuilderX', 'plugins', 'uniapp-cli-vite', 'package.json')
-    await fs.mkdir(path.dirname(cli), { recursive: true })
-    await fs.mkdir(path.dirname(cliPackage), { recursive: true })
-    await fs.writeFile(cli, 'fixture')
-    await fs.writeFile(cliPackage, JSON.stringify({ version: '5.34.2026102910.4125' }))
+  it('accepts bundled compiler version 5.34 and newer numeric versions', async () => {
+    const resolved = await createToolchainFixture()
+    for (const version of [
+      '5.34',
+      '5.34.0',
+      '5.34.2026102910.4125',
+      '5.38.2026112414.2134',
+      '5.100.0',
+      '6.0.0',
+      '10.0.0',
+    ]) {
+      await fs.writeFile(resolved.cliPackage, JSON.stringify({ version }))
+      assert.equal(validateVaporToolchainSync(resolved).version, version)
+      assert.equal((await validateVaporToolchain(resolved)).version, version)
+    }
+  })
 
-    const resolved = resolveVaporToolchain({ HBUILDERX_CLI: cli })
+  it('rejects versions below 5.34 and missing or malformed versions', async () => {
+    const resolved = await createToolchainFixture()
+    for (const version of [
+      '4.100.0',
+      '5.3.0',
+      '5.33.999999',
+      '',
+      'unknown',
+      '5',
+      '5.34.x',
+      '5.34.0garbage',
+      '5.38.1\n',
+      '9007199254740992.0',
+      '5.9007199254740992',
+      5.38,
+      null,
+      undefined,
+      {},
+      ['5.38.0'],
+    ]) {
+      await fs.writeFile(resolved.cliPackage, JSON.stringify({ version }))
+      assert.throws(() => validateVaporToolchainSync(resolved), /requires HBuilderX 5\.34 or newer/u)
+      await assert.rejects(validateVaporToolchain(resolved), /requires HBuilderX 5\.34 or newer/u)
+    }
+  })
+
+  it('still requires the matching CLI file', async () => {
+    const resolved = await createToolchainFixture()
     assert.equal(validateVaporToolchainSync(resolved).version, '5.34.2026102910.4125')
-    assert.equal((await validateVaporToolchain(resolved)).version, '5.34.2026102910.4125')
-
-    await fs.writeFile(cliPackage, JSON.stringify({ version: '5.33.0' }))
-    assert.throws(() => validateVaporToolchainSync(resolved), /requires HBuilderX 5\.34\.x/u)
-    await assert.rejects(validateVaporToolchain(resolved), /requires HBuilderX 5\.34\.x/u)
-    await fs.rm(cli)
+    await fs.rm(resolved.cli)
     assert.throws(() => validateVaporToolchainSync(resolved), /HBuilderX CLI not found/u)
     await assert.rejects(validateVaporToolchain(resolved), /HBuilderX CLI not found/u)
   })

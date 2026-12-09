@@ -59,7 +59,6 @@
     "utils/**/*.ts",
     "types/**/*.ts",
     "service/**/*.ts",
-    "vite-plugins/**/*.ts",
     "pages/**/*.uvue",
     "components/**/*.uvue",
     "tabbar/**/*.uvue",

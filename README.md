@@ -8,18 +8,17 @@
   <a href="https://github.com/feige996/unibest" target="_blank">unibest — uni-app x Vapor 直接适配分支</a>
 </h1>
 
-> **当前分支说明**：`feat/vapor-mode` 在原工程根目录直接适配 uni-app x Vapor。请将仓库根目录作为 HBuilderX 工程打开；不存在、也不再生成独立的 `.vapor-project` 子工程。根目录的 `.uvue` 页面、`App.uvue`、`main.ts`、配置和测试是唯一维护源。
->
+
 > 本页仍保留部分 unibest legacy 文档。凡标记为 legacy 的命令或平台结论，不能当作本分支 Vapor 适配或当前验证结果。
 
-`unibest` 是基于 Vue 3、TypeScript、Vite 和 UnoCSS 的 uni-app 模板。这个分支的首要运行链是 HBuilderX 5.34 自带的 uni-app x Vapor 编译器；组件库新增官方 Wot UI X `@wot-ui/x@2.5.1`。Web/Android 编译通过也不等于真机、视觉、认证或正式发行验收通过。
+`unibest` 是基于 Vue 3、TypeScript、Vite 和 UnoCSS 的 uni-app 模板。这个分支使用 HBuilderX 内置的 uni-app x Vapor 编译器；组件库新增官方 Wot UI X `@wot-ui/x@2.5.1`。Web/Android 编译通过也不等于真机、视觉、认证或正式发行验收通过。
 
 ## 当前分支的环境
 
-- HBuilderX **5.34**，使用其 bundled `uniapp-cli-vite` 编译器
+- HBuilderX **5.34 或更高版本**，使用其内置的 `uniapp-cli-vite` 编译器
 - Node.js 20+
 - pnpm 9+（package manager 声明为 `pnpm@10.10.0`）
-- 非默认 HBuilderX 安装可设置 `HBUILDERX_PLUGIN_PACKAGE` 和/或 `HBUILDERX_CLI`；两者必须来自同一标准 macOS HBuilderX.app 安装，CLI 与 Vite 均校验编译器为 5.34.x
+- 非默认 HBuilderX 安装可设置 `HBUILDERX_PLUGIN_PACKAGE` 和/或 `HBUILDERX_CLI`；两者必须来自同一标准 macOS HBuilderX.app 安装。CLI 与 Vite 共用最低版本校验，实际编译验证版本见下方记录
 - Vite 配置直接从 HBuilderX 解析 uni-app 编译器；没有启用 `@uni-ku/root` 自动布局包装，也没有组件自动注册，组件和 tabbar 应显式导入/渲染
 - Wot UI X（`@wot-ui/x@2.5.1`）组件使用独立 `.vue` 显式导入；easycom 只使用 [wot.config.ts](wot.config.ts) 的 102 个公开组件精确映射，公开组件画廊见 [pages/wot/index.uvue](pages/wot/index.uvue)
 
@@ -76,22 +75,22 @@ pnpm vapor:check:android
 - HTTP/Alova 与两个上传入口显式准备 Vapor 请求参数并校验响应；Android 普通文件使用 `tempFiles[0].path`。401 接入登录页，会话代际阻止过期响应覆盖新会话；真实认证/上传仍需目标端验收。
 - 原生 CSS 会处理静态/字面动态类名、safelist、`:root` 和 `rem`；原生不生成 icon utility，prepare 明确提示并要求图片等 fallback。未知或 variant `@apply` 会拒绝；首页原生缩进警告已修复。uni-app x 原生 CSS 不支持 flex `gap`、`min-height: 100%` 和 `display: block`，原生页面间距应使用子元素 margin。
 - `@uni-ku/root`、自动 layout 包装、组件自动注册未启用；legacy UI（例如 `z-paging`）不能默认视为兼容。
-- Wot UI X 画廊在 Web 冒烟中可加载并切换五组；2.5.1 在 Vapor Web 仍有上游缺口（内部 `v-uni-*` 未解析、顺序查询降级、`wd-index-bar` 挂载卡死已改为仅 App 挂载），详见 [VAPOR-MODE.md](VAPOR-MODE.md)。
+- 2026-12-03 的 Web 冒烟中，Wot UI X 画廊可加载并切换五组，同时暴露了该版本的运行时缺口（内部 `v-uni-*` 未解析、顺序查询降级、`wd-index-bar` 挂载卡死已改为仅 App 挂载）；5.39 未重跑浏览器冒烟，详见 [VAPOR-MODE.md](VAPOR-MODE.md)。
 - mini-program、iOS、HarmonyOS、真实设备、视觉一致性、认证流程和正式发行均未由“编译成功”覆盖。
 
 ## 当前验证记录
 
-以下为 2026-12-03 根工程在 Wot UI X 接入后的实际结果，完整范围见 [VAPOR-MODE.md](VAPOR-MODE.md)。旧独立子工程方案仅属于历史记录。
+以下为 2026-12-09 在 HBuilderX **5.39** 上复跑根工程的结果，完整范围见 [VAPOR-MODE.md](VAPOR-MODE.md#current-root-project-validation)。早先的 5.34 根工程检查与旧独立子工程方案仅属于历史记录。
 
 | 检查 | 当前结果 |
 | --- | --- |
 | 根工程 prepare | 通过：5 个页面（含登录页和 Wot 组件画廊），不复制源码或生成子工程 |
-| HBuilderX 5.34 Web / Android | 均通过：Vapor、5 页；Android 编译 102 个公开 Wot 组件，仅剩画廊 2 条 `gap` 原生 CSS 警告 |
-| 应用 / 工具链测试 | 142 个应用测试、45 个工具链测试（含 Wot 组件清单回归）通过 |
-| 类型 / 定向 ESLint / 空白检查 | 通过（Wot 上游类型噪声由 patches 中的 `@ts-nocheck` 隔离） |
-| 全仓库 lint | 仍有 legacy 810 个错误、63 个警告，范围见验证记录，不能称全量通过 |
+| HBuilderX 5.39 Web / Android | 编译检查均通过；Android 字节码编译报 4 条原生 CSS 警告，来自画廊的 `gap-2`、`gap-4` |
+| 应用 / 工具链测试 | 147 个应用测试、47 个工具链测试通过 |
+| 类型 / 定向 ESLint / 空白检查 | 通过 |
+| 全仓库 lint | legacy 代码仍有 810 个错误、63 个警告，具体范围见完整验证记录 |
 | 发布 / 打包 / 远程预检 | 未执行 |
-| 真机、视觉、真实认证/上传、iOS、HarmonyOS、小程序 | 未验收 |
+| 5.39 浏览器冒烟、真机、视觉、真实认证/上传、iOS、HarmonyOS、小程序 | 本轮未验收 |
 
 ## Legacy 说明
 

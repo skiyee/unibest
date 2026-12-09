@@ -1,6 +1,6 @@
 # unibest · Hermes 规范
 
-当前分支在仓库根目录直接适配 uni-app x Vapor，编译链为 HBuilderX 5.34 自带编译器。根工程源码、配置和测试是唯一维护源。
+当前分支在仓库根目录直接适配 uni-app x Vapor，使用 HBuilderX 5.34 或更高版本自带的编译器。根工程源码、配置和测试是唯一维护源。
 
 ## 三条铁律
 

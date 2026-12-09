@@ -4,7 +4,7 @@
 
 当前 `feat/vapor-mode` 在原工程根目录直接适配 uni-app x Vapor。仓库根目录就是 HBuilderX 工程；不要生成、恢复或维护 `.vapor-project` 子工程，也不要把源码复制到另一个工程。
 
-- 实际编译链：HBuilderX **5.34** bundled `uniapp-cli-vite`
+- 最低编译链：HBuilderX **5.34 或更高版本**，使用同一安装内置的 `uniapp-cli-vite`；实际验证版本见 [VAPOR-MODE.md](VAPOR-MODE.md)
 - 依赖：新增 Wot UI X `@wot-ui/x@2.5.1`（面向 uni-app x Vapor 的组件库）；其余依赖未为 Vapor 适配新增。`patches/@wot-ui__x@2.5.1.patch` 仅为其源码补 `// @ts-nocheck` 以隔离 vue-tsc 的上游类型噪声，不改变运行时
 - 根入口：`App.uvue`、`main.ts`
 - 页面/组件维护源：根工程 `.uvue` 文件

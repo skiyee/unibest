@@ -4,7 +4,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { StringDecoder } from 'node:string_decoder'
 
-const SUPPORTED_VAPOR_VERSION = /^5\.34(?:\.|$)/u
+const MIN_VAPOR_VERSION = [5, 34]
 const PRODUCTION_ACTIONS = new Set(['build:web', 'build:android', 'precheck:android'])
 const DEFAULT_CLI_PACKAGE = '/Applications/HBuilderX.app/Contents/HBuilderX/plugins/uniapp-cli-vite/package.json'
 
@@ -89,6 +89,18 @@ export function resolveVaporToolchain(env = process.env) {
   return standardInstallationFromPackage(DEFAULT_CLI_PACKAGE)
 }
 
+function isSupportedVaporVersion(version) {
+  // Bundled compiler versions can have more than three numeric components.
+  const match = typeof version === 'string' && /^(\d+)\.(\d+)(?:\.\d+)*$/u.exec(version)
+  if (!match)
+    return false
+  const major = Number(match[1])
+  const minor = Number(match[2])
+  const [minimumMajor, minimumMinor] = MIN_VAPOR_VERSION
+  return Number.isSafeInteger(major) && Number.isSafeInteger(minor)
+    && (major > minimumMajor || (major === minimumMajor && minor >= minimumMinor))
+}
+
 /** Validate files and the bundled compiler version before loading the Vite plugin. */
 export function validateVaporToolchainSync(toolchain) {
   const resolved = resolveVaporToolchain({
@@ -115,10 +127,11 @@ export function validateVaporToolchainSync(toolchain) {
   catch (error) {
     throw new Error(`Unable to read HBuilderX Vapor compiler package metadata at ${resolved.cliPackage}: ${error.message}`, { cause: error })
   }
-  if (!SUPPORTED_VAPOR_VERSION.test(packageJson.version || '')) {
-    throw new Error(`Unsupported HBuilderX Vapor toolchain version ${JSON.stringify(packageJson.version)} at ${resolved.cliPackage}; this branch requires HBuilderX 5.34.x`)
+  const version = packageJson?.version
+  if (!isSupportedVaporVersion(version)) {
+    throw new Error(`Unsupported HBuilderX Vapor toolchain version ${JSON.stringify(version)} at ${resolved.cliPackage}; this branch requires HBuilderX ${MIN_VAPOR_VERSION.join('.')} or newer`)
   }
-  return { ...resolved, version: packageJson.version }
+  return { ...resolved, version }
 }
 
 export async function validateVaporToolchain(toolchain) {

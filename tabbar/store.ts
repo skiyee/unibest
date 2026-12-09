@@ -114,6 +114,8 @@ function findTabbarIndexByPath(path?: string) {
 
 const curPath = ref<string>(normalizeRoutePath(uni.getStorageSync(TABBAR_PATH_STORAGE_KEY)) || HOME_PAGE)
 const prevPath = ref<string>(curPath.value)
+/** 待执行的延迟同步句柄，保证可见性恢复等连续事件只排一次同步 */
+let pendingSyncTimer: ReturnType<typeof setTimeout> | null = null
 
 /**
  * 自定义 tabbar 的状态管理，原生 tabbar 无需关注本文件
@@ -136,9 +138,21 @@ const tabbarStore = reactive({
   },
   setCurPath(path: string) {
     const _path = resolveTabbarPath(path)
+    // 一次 tab 点击会经过 router 守卫、uni 拦截器、点击回调和延迟同步等多条路径，
+    // 它们大多落到同一个目标路径。路径没变时无需再写同步 storage（App 端是阻塞式原生调用），
+    // 也不应该把 prevPath 抹成当前页：prevIdx 表示「上一个不同的 tab」。
+    if (_path === curPath.value) {
+      return
+    }
     prevPath.value = curPath.value
     curPath.value = _path
-    uni.setStorageSync(TABBAR_PATH_STORAGE_KEY, _path)
+    // 空路径表示不高亮任何一项，持久化它没有意义，启动时会回退到首页。
+    if (_path) {
+      uni.setStorageSync(TABBAR_PATH_STORAGE_KEY, _path)
+    }
+    else {
+      uni.removeStorageSync(TABBAR_PATH_STORAGE_KEY)
+    }
   },
   setCurIdx(idx: number) {
     // 下标越界（如 -1）时清空路径，表示不高亮任何一项
@@ -164,7 +178,13 @@ const tabbarStore = reactive({
     }
   },
   syncCurIdxByCurrentPageAsync() {
-    setTimeout(() => {
+    // H5 的 visibilitychange / pageshow 与 switchTab 成功回调会在同一帧内连续触发，
+    // 只保留最后一次同步，避免重复读取当前页面和重复写入 routes 缓存。
+    if (pendingSyncTimer !== null) {
+      clearTimeout(pendingSyncTimer)
+    }
+    pendingSyncTimer = setTimeout(() => {
+      pendingSyncTimer = null
       this.syncCurIdxByCurrentPage()
     }, 0)
   },
