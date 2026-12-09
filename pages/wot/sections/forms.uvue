@@ -1,0 +1,165 @@
+<script setup lang="ts">
+import type { FormInstance, FormSchema } from '@wot-ui/x/components/wd-form/types'
+import type { SlideVerifyInstance } from '@wot-ui/x/components/wd-slide-verify/types'
+import type { UploadFile } from '@wot-ui/x/components/wd-upload/types'
+import { reactive, ref } from 'vue'
+import WdButton from '@wot-ui/x/components/wd-button/wd-button.vue'
+import WdCheckbox from '@wot-ui/x/components/wd-checkbox/wd-checkbox.vue'
+import WdCheckboxGroup from '@wot-ui/x/components/wd-checkbox-group/wd-checkbox-group.vue'
+import WdForm from '@wot-ui/x/components/wd-form/wd-form.vue'
+import WdFormItem from '@wot-ui/x/components/wd-form-item/wd-form-item.vue'
+import WdInput from '@wot-ui/x/components/wd-input/wd-input.vue'
+import WdInputNumber from '@wot-ui/x/components/wd-input-number/wd-input-number.vue'
+import WdPasswordInput from '@wot-ui/x/components/wd-password-input/wd-password-input.vue'
+import WdRadio from '@wot-ui/x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '@wot-ui/x/components/wd-radio-group/wd-radio-group.vue'
+import WdRate from '@wot-ui/x/components/wd-rate/wd-rate.vue'
+import WdSearch from '@wot-ui/x/components/wd-search/wd-search.vue'
+import WdSignature from '@wot-ui/x/components/wd-signature/wd-signature.vue'
+import WdSlideVerify from '@wot-ui/x/components/wd-slide-verify/wd-slide-verify.vue'
+import WdSlider from '@wot-ui/x/components/wd-slider/wd-slider.vue'
+import WdSortButton from '@wot-ui/x/components/wd-sort-button/wd-sort-button.vue'
+import WdSwitch from '@wot-ui/x/components/wd-switch/wd-switch.vue'
+import WdTextarea from '@wot-ui/x/components/wd-textarea/wd-textarea.vue'
+import WdUpload from '@wot-ui/x/components/wd-upload/wd-upload.vue'
+
+const form = ref<FormInstance | null>(null)
+const verify = ref<SlideVerifyInstance | null>(null)
+const model = reactive({ nickname: '本地示例', notes: '' })
+const validation = ref('尚未校验')
+const radio = ref<string | number | boolean | null>('one')
+const checks = ref<Array<string | number | boolean>>(['one'])
+const enabled = ref(false)
+const rating = ref<string | number | null>(3)
+const quantity = ref<string | number>(2)
+const slider = ref<number | number[]>(40)
+const search = ref('')
+const password = ref('1234')
+const sort = ref<-1 | 0 | 1>(0)
+const verified = ref(false)
+const mountedTools = ref(false)
+const files = ref<UploadFile[]>([])
+const schema: FormSchema = {
+  validate(value: Record<string, unknown>) {
+    return typeof value.nickname === 'string' && value.nickname.trim().length > 0
+      ? []
+      : [{ path: ['nickname'], message: '请输入本地演示名称' }]
+  },
+}
+
+async function validate(): Promise<void> {
+  const result = await form.value?.validate()
+  validation.value = result?.valid ? '本地校验通过，没有提交任何数据' : '请填写名称后重试'
+}
+
+function blockNativeOperation(): boolean {
+  return false
+}
+
+function addLocalFile(): void {
+  files.value = [{ uid: 1, url: '/static/images/default-avatar.png', name: '本地演示图片', status: 'success' }]
+}
+</script>
+
+<template>
+  <view class="flex flex-col gap-4">
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Form / FormItem / Input / Textarea</text>
+      <WdForm ref="form" :model="model" :schema="schema" border error-type="message">
+        <WdFormItem title="演示名称" prop="nickname" required>
+          <WdInput v-model="model.nickname" :maxlength="30" placeholder="输入本地演示名称" clearable />
+        </WdFormItem>
+        <WdFormItem title="备注" prop="notes">
+          <WdTextarea v-model="model.notes" :maxlength="100" placeholder="仅保留在当前示例中" show-word-limit />
+        </WdFormItem>
+      </WdForm>
+      <WdButton size="small" @click="validate">
+仅本地校验
+</WdButton>
+      <text>{{ validation }}</text>
+    </view>
+
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">Radio / Checkbox / Switch / Rate</text>
+      <text>单选方案</text>
+      <WdRadioGroup v-model="radio" direction="horizontal">
+        <WdRadio value="one">
+方案一
+</WdRadio><WdRadio value="two">
+方案二
+</WdRadio>
+      </WdRadioGroup>
+      <text>多选方案</text>
+      <WdCheckboxGroup v-model="checks" direction="horizontal">
+        <WdCheckbox name="one">
+选项一
+</WdCheckbox><WdCheckbox name="two">
+选项二
+</WdCheckbox>
+      </WdCheckboxGroup>
+      <text>本地开关：{{ enabled ? '开' : '关' }}</text>
+      <WdSwitch v-model="enabled" active-text="开" inactive-text="关" />
+      <text>演示评分：{{ rating }}</text>
+      <WdRate v-model="rating" :num="5" clearable />
+      <text>演示数量</text>
+      <WdInputNumber v-model="quantity" :min="1" :max="10" :step="1" />
+      <text>演示进度：{{ slider }}</text>
+      <WdSlider v-model="slider" :min="0" :max="100" :step="10" popover-visible="never" />
+    </view>
+
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">Search / SortButton / PasswordInput / SlideVerify</text>
+      <text>本地搜索词（不发起请求）</text>
+      <WdSearch v-model="search" placeholder="输入本地搜索词" :maxlength="30" hide-cancel />
+      <text>当前关键词：{{ search || '未输入' }}</text>
+      <WdSortButton v-model="sort" title="本地排序" allow-reset />
+      <text>演示密码（只读掩码，不采集密码）</text>
+      <WdPasswordInput :model-value="password" :length="4" :focused="false" info="固定演示值 1234" />
+      <WdSlideVerify ref="verify" text="向右滑动进行本地验证" success-text="本地验证完成" @success="verified = true" />
+      <text>{{ verified ? '验证成功' : '尚未验证' }}</text>
+      <WdButton size="small" variant="plain" @click="verify?.reset(); verified = false">
+重置滑动验证
+</WdButton>
+    </view>
+
+    <view class="wot-demo-block flex flex-col gap-4">
+      <text class="wot-demo-title">Signature / Upload</text>
+      <text>点击后挂载本地画布和文件列表。上传控件禁用系统选择且双重拦截选择/上传，不申请权限，不请求服务器。</text>
+      <WdButton size="small" @click="mountedTools = !mountedTools">
+{{ mountedTools ? '卸载本地工具' : '挂载本地工具' }}
+</WdButton>
+      <view v-if="mountedTools" class="flex flex-col gap-4">
+        <WdSignature :height="200" :disable-scroll="false" :enable-history="true" confirm-text="导出到本地临时文件" />
+        <view class="flex flex-row gap-2">
+          <WdButton size="small" @click="addLocalFile">
+填入仓库本地图片
+</WdButton>
+          <WdButton size="small" variant="plain" @click="files = []">
+清空本地列表
+</WdButton>
+        </view>
+        <WdUpload
+          :file-list="files"
+          :limit="1"
+          :auto-upload="false"
+          :disabled="true"
+          :before-choose="blockNativeOperation"
+          :before-upload="blockNativeOperation"
+          :before-preview="blockNativeOperation"
+        />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.wot-demo-block {
+  padding: 24rpx;
+  border: 1px solid #d9dde5;
+  border-radius: 12rpx;
+}
+.wot-demo-title {
+  margin-bottom: 20rpx;
+  font-weight: 600;
+}
+</style>

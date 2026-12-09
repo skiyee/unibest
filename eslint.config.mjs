@@ -2,7 +2,7 @@ import uniHelper from '@uni-helper/eslint-config'
 
 export default uniHelper({
   unocss: true,
-  vue: true,
+  vue: { files: ['**/*.vue', '**/*.uvue'] },
   markdown: false,
   ignores: [
     // 忽略uni_modules目录
@@ -15,10 +15,13 @@ export default uniHelper({
     // vite-plugin-uni-pages 生成的类型文件，每次切换分支都一堆不同的，所以直接 .gitignore
     'uni-pages.d.ts',
     // 插件生成的文件
-    'src/pages.json',
-    'src/manifest.json',
+    'pages.json',
+    'manifest.json',
+    'style/vapor-native.css',
+    'unpackage/**',
+    '.agents/**',
     // 忽略自动生成文件
-    'src/service/**',
+    'service/**',
   ],
   // https://eslint-config.antfu.me/rules
   rules: {
@@ -32,6 +35,8 @@ export default uniHelper({
     'jsdoc/require-returns-description': 'off',
     'ts/no-empty-object-type': 'off',
     'no-extend-native': 'off',
+    // uni 条件编译注释可能包裹 import，自动排序会破坏平台条件边界
+    'perfectionist/sort-imports': 'off',
     'vue/singleline-html-element-content-newline': [
       'error',
       {
@@ -55,4 +60,8 @@ export default uniHelper({
      */
     html: true,
   },
+}, {
+  name: 'unibest/uvue-macros',
+  files: ['**/*.uvue'],
+  languageOptions: { globals: { definePage: 'readonly', onLoad: 'readonly' } },
 })

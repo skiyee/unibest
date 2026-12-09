@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { onLoad, onReady } from '@dcloudio/uni-app'
+import { nextTick, ref, watch } from 'vue'
+import FgPage from '@/components/fg-page/fg-page.uvue'
+import { useLogin } from '@/hooks/useLogin'
+import { useWotPage } from '@/hooks/useWotPage'
+import { isRecord } from '@/utils/validation'
+// #ifdef H5
+import { configureLoginWebForm } from '@/utils/loginWebForm'
+// #endif
+
+defineOptions({
+  // #ifdef VUE3-VAPOR
+  styleIsolation: 'app',
+  // #endif
+})
+definePage({ style: { navigationBarTitleText: '登录' } })
+
+const { targetId, locked } = useWotPage()
+const redirect = ref<unknown>('')
+const showPassword = ref(false)
+const { username, password, submitting, error, focusField, usernameError, passwordError, submit } = useLogin()
+onLoad((options) => {
+  redirect.value = isRecord(options) ? options.redirect : ''
+})
+
+const webStatusAttributes: Record<string, string> = {}
+// uni-input wraps a real input on Web; apply autofill and a11y to that input.
+// #ifdef H5
+Object.assign(webStatusAttributes, { 'aria-live': 'polite', 'role': 'status' })
+function configureWebInputs() {
+  configureLoginWebForm({ usernameError: usernameError.value, passwordError: passwordError.value, showPassword: showPassword.value })
+}
+onReady(configureWebInputs)
+watch([usernameError, passwordError, showPassword, submitting], async () => {
+  await nextTick()
+  configureWebInputs()
+})
+// #endif
+
+function focusInput(field: string) {
+  focusField.value = ''
+  nextTick(() => {
+    focusField.value = field
+  })
+}
+
+async function handleSubmit() {
+  await submit(redirect.value)
+}
+</script>
+
+<template>
+  <view :id="targetId" class="wot-page">
+    <FgPage>
+      <scroll-view :direction="locked ? 'none' : 'vertical'" class="h-full">
+        <view class="flex flex-col bg-white px-6 pt-8 pb-safe">
+          <text class="mb-6 text-2xl font-bold">登录账号</text>
+          <form @submit="handleSubmit">
+            <view class="mb-5 flex flex-col">
+              <label for="login-username-control" class="mb-2" @click="focusInput('username')">
+                <text class="text-4">用户名</text>
+              </label>
+              <input
+                id="login-username" v-model="username" name="username" class="login-input h-12 border border-gray-500 rounded border-solid px-3 text-4"
+                :disabled="submitting" :maxlength="128" :focus="focusField === 'username'"
+                confirm-type="next" @confirm="focusField = 'password'" @focus="focusField = 'username'"
+              >
+              <text v-if="usernameError" id="login-username-error" class="mt-2 text-4 text-red-700">{{ usernameError }}</text>
+            </view>
+            <view class="mb-4 flex flex-col">
+              <label for="login-password-control" class="mb-2" @click="focusInput('password')">
+                <text class="text-4">密码</text>
+              </label>
+              <input
+                id="login-password" v-model="password" name="password" class="login-input h-12 border border-gray-500 rounded border-solid px-3 text-4"
+                :password="!showPassword" :disabled="submitting" :maxlength="-1" :focus="focusField === 'password'"
+                confirm-type="done" @confirm="handleSubmit" @focus="focusField = 'password'"
+              >
+              <text v-if="passwordError" id="login-password-error" class="mt-2 text-4 text-red-700">{{ passwordError }}</text>
+            </view>
+            <button id="login-password-toggle" class="mb-5 min-h-12 text-4" :disabled="submitting" @click="showPassword = !showPassword">
+              {{ showPassword ? '隐藏密码' : '显示密码' }}
+            </button>
+            <view v-bind="webStatusAttributes" class="mb-4">
+              <text v-if="error" class="text-4 text-red-700">{{ error }}</text>
+            </view>
+            <button form-type="submit" type="primary" class="min-h-12 text-4" :loading="submitting" :disabled="submitting">
+              {{ submitting ? '正在登录…' : '登录' }}
+            </button>
+          </form>
+        </view>
+      </scroll-view>
+    </FgPage>
+  </view>
+</template>
+
+<style>
+/* #ifdef H5 */
+.login-input:focus-within {
+  outline: 2px solid #0957de;
+  outline-offset: 2px;
+}
+/* #endif */
+</style>

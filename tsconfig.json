@@ -1,13 +1,21 @@
 {
   "compilerOptions": {
     "composite": true,
-    "lib": ["esnext", "dom"],
+    "target": "ESNext",
+    "lib": [
+      "esnext",
+      "dom"
+    ],
     "baseUrl": ".",
     "module": "esnext",
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["./src/*"],
-      "@img/*": ["./src/static/*"]
+      "@/*": [
+        "./*"
+      ],
+      "@img/*": [
+        "./static/images/*"
+      ]
     },
     "resolveJsonModule": true,
     "types": [
@@ -15,11 +23,10 @@
       "@uni-helper/uni-types",
       "@uni-helper/vite-plugin-uni-pages",
       "miniprogram-api-typings",
-      "wot-design-uni/global.d.ts",
       "z-paging/types",
-      "./src/types/async-component.d.ts",
-      "./src/types/async-import.d.ts",
-      "./src/typings.d.ts"
+      "@wot-ui/x/global",
+      "vitest/globals",
+      "./typings.d.ts"
     ],
     "allowJs": true,
     "noImplicitThis": true,
@@ -29,17 +36,42 @@
     "skipLibCheck": true
   },
   "vueCompilerOptions": {
-    "plugins": ["@uni-helper/uni-types/volar-plugin"]
+    "plugins": [
+      "@uni-helper/uni-types/volar-plugin"
+    ],
+    "extensions": [
+      ".vue",
+      ".uvue"
+    ]
   },
   "include": [
+    "*.ts",
+    "*.uvue",
     "package.json",
-    "src/**/*.ts",
-    "src/**/*.js",
-    "src/**/*.d.ts",
-    "src/**/*.tsx",
-    "src/**/*.jsx",
-    "src/**/*.vue",
-    "src/**/*.json"
+    "pages.json",
+    "manifest.json",
+    "api/**/*.ts",
+    "hooks/**/*.ts",
+    "http/**/*.ts",
+    "router/**/*.ts",
+    "store/**/*.ts",
+    "tabbar/**/*.ts",
+    "utils/**/*.ts",
+    "types/**/*.ts",
+    "service/**/*.ts",
+    "pages/**/*.uvue",
+    "components/**/*.uvue",
+    "tabbar/**/*.uvue",
+    "layouts/**/*.uvue",
+    "scripts/**/*.js",
+    "scripts/**/*.mjs"
   ],
-  "exclude": ["node_modules", "dist"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "unpackage",
+    "packages",
+    ".agents",
+    ".cursor"
+  ]
 }

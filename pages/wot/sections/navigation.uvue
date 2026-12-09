@@ -1,0 +1,175 @@
+<script setup lang="ts">
+import type { SwipeActionStatus } from '@wot-ui/x/components/wd-swipe-action/types'
+import { ref } from 'vue'
+import WdBacktop from '@wot-ui/x/components/wd-backtop/wd-backtop.vue'
+import WdButton from '@wot-ui/x/components/wd-button/wd-button.vue'
+import WdCol from '@wot-ui/x/components/wd-col/wd-col.vue'
+import WdDropMenu from '@wot-ui/x/components/wd-drop-menu/wd-drop-menu.vue'
+import WdDropMenuItem from '@wot-ui/x/components/wd-drop-menu-item/wd-drop-menu-item.vue'
+import WdGrid from '@wot-ui/x/components/wd-grid/wd-grid.vue'
+import WdGridItem from '@wot-ui/x/components/wd-grid-item/wd-grid-item.vue'
+import WdIndexAnchor from '@wot-ui/x/components/wd-index-anchor/wd-index-anchor.vue'
+import WdIndexBar from '@wot-ui/x/components/wd-index-bar/wd-index-bar.vue'
+import WdNavbar from '@wot-ui/x/components/wd-navbar/wd-navbar.vue'
+import WdNavbarCapsule from '@wot-ui/x/components/wd-navbar-capsule/wd-navbar-capsule.vue'
+import WdPagination from '@wot-ui/x/components/wd-pagination/wd-pagination.vue'
+import WdRow from '@wot-ui/x/components/wd-row/wd-row.vue'
+import WdSegmented from '@wot-ui/x/components/wd-segmented/wd-segmented.vue'
+import WdSidebar from '@wot-ui/x/components/wd-sidebar/wd-sidebar.vue'
+import WdSidebarItem from '@wot-ui/x/components/wd-sidebar-item/wd-sidebar-item.vue'
+import WdStep from '@wot-ui/x/components/wd-step/wd-step.vue'
+import WdSteps from '@wot-ui/x/components/wd-steps/wd-steps.vue'
+import WdSticky from '@wot-ui/x/components/wd-sticky/wd-sticky.vue'
+import WdStickyBox from '@wot-ui/x/components/wd-sticky-box/wd-sticky-box.vue'
+import WdSwipeAction from '@wot-ui/x/components/wd-swipe-action/wd-swipe-action.vue'
+import WdSwiper from '@wot-ui/x/components/wd-swiper/wd-swiper.vue'
+import WdSwiperNav from '@wot-ui/x/components/wd-swiper-nav/wd-swiper-nav.vue'
+import WdTabbar from '@wot-ui/x/components/wd-tabbar/wd-tabbar.vue'
+import WdTabbarItem from '@wot-ui/x/components/wd-tabbar-item/wd-tabbar-item.vue'
+import WdTable from '@wot-ui/x/components/wd-table/wd-table.vue'
+import WdTableColumn from '@wot-ui/x/components/wd-table-column/wd-table-column.vue'
+
+const message = ref('导航只更新本地文案，不跳转路由')
+const tabbar = ref<string | number>('home')
+const sidebar = ref<string | number>('one')
+const segment = ref<string | number>('one')
+const page = ref(1)
+const step = ref(0)
+const filter = ref<string | number>('all')
+const swipe = ref<SwipeActionStatus>('close')
+const mountSticky = ref(false)
+const rows = [
+  { name: '按钮', status: '本地示例' },
+  { name: '表格', status: '静态数据' },
+]
+const options = [{ label: '全部', value: 'all' }, { label: '本地', value: 'local' }]
+const slides = ['/static/images/default-avatar.png', '/static/images/avatar.jpg']
+</script>
+
+<template>
+  <view class="flex flex-col gap-4">
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Navbar / NavbarCapsule / Tabbar / Sidebar / Segmented</text>
+      <WdNavbar title="内嵌演示导航" :fixed="false" :safe-area-inset-top="false" right-text="本地操作" @click-right="message = '已点击右侧操作'">
+        <template #capsule>
+<WdNavbarCapsule @back="message = '已点击返回（不跳转）'" @back-home="message = '已点击首页（不跳转）'" />
+</template>
+      </WdNavbar>
+      <text>{{ message }}</text>
+      <WdTabbar v-model="tabbar" :fixed="false">
+        <WdTabbarItem name="home" title="首页" icon="home" />
+        <WdTabbarItem name="example" title="示例" icon="app" />
+      </WdTabbar>
+      <text>当前本地标签：{{ tabbar }}</text>
+      <WdSidebar v-model="sidebar">
+        <WdSidebarItem value="one" label="第一组" />
+        <WdSidebarItem value="two" label="第二组" />
+      </WdSidebar>
+      <text>当前侧栏：{{ sidebar }}</text>
+      <WdSegmented v-model:value="segment" :options="['one', 'two']" :vibrate-short="false" />
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Row / Col / Grid / GridItem / Steps / Step</text>
+      <WdRow :gutter="12">
+        <WdCol :span="12">
+<text>12 列</text>
+</WdCol>
+        <WdCol :span="12">
+<text>12 列</text>
+</WdCol>
+      </WdRow>
+      <WdGrid :column="2" border>
+        <WdGridItem text="本地网格 A" icon="home" />
+        <WdGridItem text="本地网格 B" icon="check" />
+      </WdGrid>
+      <WdSteps :active="step">
+        <WdStep title="开始" description="本地步骤" />
+        <WdStep title="进行中" description="无远程操作" />
+        <WdStep title="完成" description="可重新开始" />
+      </WdSteps>
+      <WdButton size="small" @click="step = (step + 1) % 3">
+切换本地步骤
+</WdButton>
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Table / TableColumn / Pagination / DropMenu</text>
+      <WdTable :data="rows" :height="180" :virtual="false" border>
+        <WdTableColumn prop="name" label="组件" :width="110" />
+        <WdTableColumn prop="status" label="说明" :width="150" />
+      </WdTable>
+      <WdPagination v-model="page" :total="30" :page-size="10" show-message />
+      <text>本地页码：{{ page }}</text>
+      <WdDropMenu>
+        <WdDropMenuItem v-model="filter" :options="options" title="本地筛选" />
+      </WdDropMenu>
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">Swiper / SwiperNav / IndexBar / IndexAnchor</text>
+      <text>轮播仅使用仓库图片，关闭自动轮播与视频自动播放。</text>
+      <WdSwiper :list="slides" :autoplay="false" :autoplay-video="false" :video-loop="false" :height="140" image-mode="aspectFit" />
+      <WdSwiperNav :current="0" :total="2" type="fraction" />
+      <text>IndexBar / IndexAnchor 只在 App 端挂载：Web Vapor 运行时会在挂载时卡死，等待上游修复。</text>
+      <!-- #ifdef APP -->
+      <view style="height: 240px;">
+        <WdIndexBar :sticky="false">
+          <WdIndexAnchor index="A" /><view class="p-4">
+<text>A 组本地内容</text>
+</view>
+          <WdIndexAnchor index="B" /><view class="p-4">
+<text>B 组本地内容</text>
+</view>
+        </WdIndexBar>
+      </view>
+      <!-- #endif -->
+    </view>
+
+    <view class="wot-demo-block">
+      <text class="wot-demo-title">SwipeAction / StickyBox / Sticky / Backtop</text>
+      <WdSwipeAction v-model="swipe">
+        <view class="p-4">
+<text>向左滑动，或用下方按钮控制</text>
+</view>
+        <template #right>
+<WdButton type="warning" @click="swipe = 'close'">
+仅关闭
+</WdButton>
+</template>
+      </WdSwipeAction>
+      <view class="flex flex-row gap-2">
+        <WdButton size="small" variant="plain" @click="swipe = swipe === 'close' ? 'right' : 'close'">
+切换滑动操作
+</WdButton>
+        <WdButton size="small" variant="plain" @click="mountSticky = !mountSticky">
+{{ mountSticky ? '卸载吸顶示例' : '挂载吸顶示例' }}
+</WdButton>
+      </view>
+      <WdStickyBox v-if="mountSticky">
+        <WdSticky :offset-top="0" :z-index="2">
+<view class="bg-white p-2">
+<text>吸顶内容（位于当前容器内）</text>
+</view>
+</WdSticky>
+        <view class="h-32">
+<text>滚动时观察吸顶范围</text>
+</view>
+      </WdStickyBox>
+      <!-- scrollTop 为 0，默认不显示浮动按钮；不伪造滚动状态。 -->
+      <WdBacktop :scroll-top="0" :top="300" text="顶部" />
+    </view>
+  </view>
+</template>
+
+<style>
+.wot-demo-block {
+  padding: 24rpx;
+  border: 1px solid #d9dde5;
+  border-radius: 12rpx;
+}
+.wot-demo-title {
+  margin-bottom: 20rpx;
+  font-weight: 600;
+}
+</style>
